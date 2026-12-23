@@ -29,8 +29,8 @@ class StorePolicy(unittest.TestCase):
         core.set_version(None)
 
     def test_store_version_is_not_a_firmware_tag(self):
-        core.set_version('0.4.124.2')
-        self.assertEqual(core.APP_VERSION, '0.4.124.2')
+        core.set_version('0.4.124.3')
+        self.assertEqual(core.APP_VERSION, '0.4.124.3')
         for channel in (None, 'main', 'dev'):
             core.set_channel(channel)
             self.assertIsNone(core.release_ref())
@@ -40,7 +40,7 @@ class StorePolicy(unittest.TestCase):
         policy = importlib.import_module('store_policy')
         self.assertEqual(policy.MANAGER_VERSION, '0.4.124')
         self.assertEqual(policy.MANAGER_COMMIT, 'f4f30b3d0f4e85e82401521c24e67c83370490bd')
-        self.assertEqual(policy.STORE_VERSION, '0.4.124.2')
+        self.assertEqual(policy.STORE_VERSION, '0.4.124.3')
         self.assertIsNone(policy.FIRMWARE_POLICY)
         with patch.dict(os.environ, {'SCREEN_CHANNEL': 'dev', 'GITHUB_REF': 'main'}):
             self.assertTrue(policy.automatic_firmware_held())
@@ -103,7 +103,7 @@ class ExplicitExistingProfile(unittest.IsolatedAsyncioTestCase):
             owner = firmware.Firmware(tmp, tmp)
             owner.run = AsyncMock()
             core.set_channel('main')
-            core.set_version('0.4.124.2')
+            core.set_version('0.4.124.3')
             try:
                 with patch('shutil.which', return_value='/synthetic/esphome'), patch('subprocess.Popen', side_effect=AssertionError('native process')):
                     owner.start({'file':'hall.yaml', 'action':'build'})
@@ -191,7 +191,7 @@ class SyntheticStartup(unittest.IsolatedAsyncioTestCase):
                 await asyncio.sleep(0)
             stack.enter_context(patch.dict(os.environ, {'SUPERVISOR_TOKEN':'synthetic-placeholder-not-a-credential', 'SCREEN_DATA':str(data)}, clear=True))
             stack.enter_context(patch.object(server, 'ClientSession', return_value=session))
-            stack.enter_context(patch.object(server, 'addon_self', AsyncMock(return_value=('00a6d3d1_esp_screen_manager','0.4.124.2'))))
+            stack.enter_context(patch.object(server, 'addon_self', AsyncMock(return_value=('00a6d3d1_esp_screen_manager','0.4.124.3'))))
             stack.enter_context(patch.object(server, 'HomeAssistant', return_value=SimpleNamespace(run=AsyncMock())))
             stack.enter_context(patch.object(server, 'Manager', return_value=route_manager))
             stack.enter_context(patch.object(server, 'create_app', side_effect=make_app))

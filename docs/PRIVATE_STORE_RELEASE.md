@@ -89,3 +89,11 @@ REVIEWED_LOCALE_REPAIRS covering the two locale files. Images for this revision 
 surgical updates of the published 0.4.124.1 candidates (base recorded in image
 labels); no frontend, WASM or font rebuild is otherwise asserted. Release and Fork
 main switch evidence: round directory tessera-04122-locale-release-20261223.
+
+0.4.124.3 (20261223): one further Simplified-context character in the served
+zh-Hant translation: "以后再說" -> "以後再說" (zh-Hant.json and the compiled
+bundle chunk; single-character surgical patch, position-diff verified). The
+gate's REVIEWED_LOCALE_REPAIRS set (added for 0.4.124.2) already covers both
+files. Images are surgical updates of the published 0.4.124.2 candidates (base
+recorded in image labels). Release and fork main switch evidence: round
+directory tessera-04123-locale-fix-20261223.
