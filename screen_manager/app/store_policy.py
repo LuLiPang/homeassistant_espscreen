@@ -3,7 +3,7 @@
 No environment variable, Supervisor slug or Store revision grants firmware source
 approval. Changing this source policy requires separate review and acceptance.
 """
-STORE_VERSION = '0.4.124.1'
+STORE_VERSION = '0.4.124.2'
 MANAGER_VERSION = '0.4.124'
 MANAGER_COMMIT = 'f4f30b3d0f4e85e82401521c24e67c83370490bd'
 # No approved immutable firmware repository/ref pair has been supplied.

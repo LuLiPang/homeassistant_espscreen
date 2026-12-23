@@ -12,7 +12,7 @@ BASE = '628f8a4137c3e0d019b2f8a54604755fbb3a6ffd'
 OFFICIAL = 'f4f30b3d0f4e85e82401521c24e67c83370490bd'
 FORK = '7fedd8509aa0a653bdfe4542b7ec194c8eff7d22'
 PREDECESSOR = 'eb12fe7bc6b163a5e6c70269ff48a7b05d1bd7f6'
-VERSION = '0.4.124.1'
+VERSION = '0.4.124.2'
 URL = 'https://github.com/LuLiPang/homeassistant_espscreen'
 IMAGE = 'ghcr.io/lulipang/tessera-screen-manager-zh-hant'
 ALLOWED = {'repository.yaml', 'screen_manager/config.yaml', 'screen_manager/Dockerfile',
@@ -23,8 +23,14 @@ ALLOWED = {'repository.yaml', 'screen_manager/config.yaml', 'screen_manager/Dock
            'docs/BUILDS.md', 'docs/RELEASING.md'}
 REPAIRS = {'screen_manager/app/'+name for name in
            ('core.py', 'firmware.py', 'plugins.py', 'server.py', 'updates.py', 'store_policy.py')}
+# Owner-approved 20261223 locale repair (0.4.124.2): eight Simplified-character
+# strings corrected in the served locale and mirrored in its compiled web bundle.
+# The bundle filename embeds a content hash; a future full web rebuild regenerates
+# it, so update this set to the new filename when that happens.
+REVIEWED_LOCALE_REPAIRS = {'screen_manager/translations/zh-Hant.json',
+                           'screen_manager/app/static/assets/zh-Hant-CPxqcQ_e.js'}
 WORKFLOWS = ('build-cache.yml', 'ci.yml', 'docker.yml', 'ha-source.yml', 'preview.yml')
-ALLOWED |= REPAIRS | {'.github/'+directory+'/'+name for directory in
+ALLOWED |= REPAIRS | REVIEWED_LOCALE_REPAIRS | {'.github/'+directory+'/'+name for directory in
                      ('workflows', 'workflows-disabled') for name in WORKFLOWS}
 
 def git(root, *args):
@@ -139,7 +145,7 @@ def check(root, expected):
     for destination, source in licenses.items():
         require((root/destination).read_bytes() == git(root,'show',BASE+':'+source), 'packaged license mismatch')
     for member in tracked:
-        if member in licenses or member in REPAIRS:
+        if member in licenses or member in REPAIRS or member in REVIEWED_LOCALE_REPAIRS:
             continue
         if member.startswith(('fonts/', 'components/', 'packages/', 'web/', 'screen_manager/app/', 'screen_manager/translations/')):
             require(git(root,'rev-parse',head+':'+member) == git(root,'rev-parse',BASE+':'+member),

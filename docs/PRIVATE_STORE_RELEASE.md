@@ -71,3 +71,21 @@ an unreviewed endpoint or install a builder under this source-only grant.
 Image/health/Ingress, immutable context execution, platform digests/anonymous pulls,
 native version ordering, HAOS same-ID install/upgrade/rollback, migration, physical
 panel acceptance and independent SPEC/QUALITY remain separate blocked gates.
+
+## 0.4.124.2 locale revision (20261223)
+
+Owner instruction: correct Simplified-character strings in the product translation,
+bump the Store revision and re-release. Eight Simplified-character strings were
+corrected in screen_manager/translations/zh-Hant.json: 别→別, 连→連, 发→發, 终→終,
+绪→緒 x4. Shared trad/simp characters such as 台 are preserved per owner rule.
+The committed compiled bundle app/static/assets/zh-Hant-CPxqcQ_e.js carries the same
+strings (the vite translations() plugin generates it from the same JSON outside web/);
+the same eight characters were corrected there in place. A future full npm run build
+regenerates that chunk from the fixed JSON and renames it by content hash.
+
+Store revision 0.4.124.1 became 0.4.124.2 in config.yaml, store_policy.py, the gate
+constant, tests, the build script and provenance store_version. The gate gained
+REVIEWED_LOCALE_REPAIRS covering the two locale files. Images for this revision are
+surgical updates of the published 0.4.124.1 candidates (base recorded in image
+labels); no frontend, WASM or font rebuild is otherwise asserted. Release and Fork
+main switch evidence: round directory tessera-04122-locale-release-20261223.

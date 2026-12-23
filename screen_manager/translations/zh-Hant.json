@@ -1012,7 +1012,7 @@
         "workspace_position": "工作區位置無效",
         "workspace_conflict": "工作區已在另一個編輯器中被更改",
         "layout_conflict": "版面配置已在另一個編輯器中被更改；請重新載入並協調草稿",
-        "adaptation": "這個格線變更無法儲存。請先以螢幕目前的格線儲存一次，再更改格線。若其間有人在别的視窗儲存過這台螢幕，請先重新載入。",
+        "adaptation": "這個格線變更無法儲存。請先以螢幕目前的格線儲存一次，再更改格線。若其間有人在別的視窗儲存過這台螢幕，請先重新載入。",
         "normalization": "儲存頁面文件前，磚格選項需要先正規化",
         "on_tile": "第 {page} 頁，磚格「{tile}」：{problem}",
         "bedside_full": "床頭時鐘一定佔滿它的頁面。請讓它重新佔滿整頁，或將它移除",
@@ -3878,7 +3878,7 @@
           "build": "通常需要 5 到 20 分鐘，第一次最久。您可以關閉此視窗：程序會繼續進行。",
           "build_browser": "通常需要 5 到 20 分鐘，第一次最久。請保持此頁開啟：韌體一準備好就會寫入螢幕。",
           "write": "完成前請保持接線。",
-          "write_self": "請下載檔案，並用 ESPHome Web 刷入螢幕。螢幕一连上您的 Wi-Fi，此頁就會看到它。",
+          "write_self": "請下載檔案，並用 ESPHome Web 刷入螢幕。螢幕一連上您的 Wi-Fi，此頁就會看到它。",
           "wifi": "它會開機並加入您的 Wi-Fi，通常不到一分鐘。",
           "wifi_calibrate": "它會開機並加入您的 Wi-Fi，先請您點按螢幕上的幾個十字準心：讓它學會您手指的位置。",
           "ha": "Tessera 會將它加入 Home Assistant 的 ESPHome，並授權它控制您的家居。您不需要做任何事。"
@@ -3959,7 +3959,7 @@
         "flash_hint": "警示抵達時閃爍四次。",
         "sending": "傳送中…",
         "send": "發送警示",
-        "sent_all": "已发送到 {n} 台螢幕（共 {n} 台）。",
+        "sent_all": "已發送到 {n} 台螢幕（共 {n} 台）。",
         "nothing": "沒有螢幕能顯示：請確認有螢幕線上，且韌體為 {version} 或更新版本。"
       },
       "white": "白色（預設）",
@@ -4041,7 +4041,7 @@
         "wait": "等待有人按下按鈕"
       },
       "tips": {
-        "color": "請{bold}：門用橘色、煙霧或淹水用紅色、「完成」用綠色。文字始终保持深色、清楚可讀。",
+        "color": "請{bold}：門用橘色、煙霧或淹水用紅色、「完成」用綠色。文字始終保持深色、清楚可讀。",
         "color_bold": "依通知種類配色",
         "short": "標題請{bold}；螢幕一行大約顯示二十個字，較長的標題會被刪略。詳情請寫在副標題。",
         "short_bold": "簡短",
@@ -5077,8 +5077,8 @@
       "failed": "{screen} 上次建置失敗，原因見日誌。",
       "title": "建置中",
       "count": "{n} 個建置進行中",
-      "ready": "{name} 已就绪",
-      "ready_several": "{names} 已就绪",
+      "ready": "{name} 已就緒",
+      "ready_several": "{names} 已就緒",
       "update_failed": "{name} 更新失敗",
       "build_failed": "{name} 建置失敗",
       "show_log": "顯示日誌",
@@ -5113,8 +5113,8 @@
         "on": "在 {name}",
         "send_waits": "等待輪到它安裝"
       },
-      "done": "{screen} 已就绪。",
-      "done_confirmed": "{screen} 已就绪，並回報執行的就是剛建置的韌體。",
+      "done": "{screen} 已就緒。",
+      "done_confirmed": "{screen} 已就緒，並回報執行的就是剛建置的韌體。",
       "show_why": "顯示原因",
       "cancel": {
         "button": "取消建置",
