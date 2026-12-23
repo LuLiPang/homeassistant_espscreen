@@ -8,6 +8,7 @@
 import { t } from "../i18n";
 import { inlineControlKind, pageTarget } from "../model/layout";
 import rules from "../model/page-rules.json";
+import { COVER, usualLook } from "../model/cover-look";
 import { coverPrimary, coverTiltKind, hasCoverTilt, withCoverTilt } from "../model/tall-controls";
 import { controlChoices, displayChoices, offeredChoices, roomHere, sliderOffered, subChoices, tapChoices, tileControls, tileDisplay, tiltOffered } from "../model/tile-options";
 import type { IconName } from "../model/ui-icons";
@@ -96,6 +97,12 @@ function offersOf(tile: Tile): Map<string, Offer> {
     if (domain === "cover" && (open !== "100" || Boolean(state && coverTiltKind(state.state, state.a))))
       add("tilt_open", { section: "controls", kind: "choice", label: t("editor.tile.tilt_open.label"), icon: "sort-variant", value: open, write: set("tilt_open"),
         choices: offer("tilt_open", ["100", "50"].map((key) => [key, t(`editor.tile.tilt_open.${key}`)] as [string, string]), open) });
+    // How a cover is drawn (docs/COVERS.md): the style and the side of several at once; what each is stays its own.
+    if (domain === "cover" && scr.currentScreen?.cover_window) {
+      const look = String(option("cover_look", "auto"));
+      add("cover_look", { section: "controls", kind: "choice", label: t("editor.tile.cover.look"), icon: "eye-outline", value: look, write: set("cover_look"),
+        choices: offer("cover_look", COVER.cover_look.map((choice) => [choice, choice === "auto" ? t("editor.tile.cover.auto", { what: t(`editor.tile.cover.looks.${usualLook(true)}`) }) : t(`editor.tile.cover.looks.${choice}`)] as [string, string]), look) });
+    }
     if (controlsHere)
       add("controls", { section: "controls", kind: "choice", label: t("editor.tile.controls.label"), icon: "tune-variant", choices: controlChoices(tile, panel, controls), value: primary,
         write: set("controls", (value) => domain === "cover" ? withCoverTilt(String(value), tilted) : value) });

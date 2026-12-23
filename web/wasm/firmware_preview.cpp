@@ -166,7 +166,7 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   firmware = setup_firmware_ui(lv_screen_active(), display_dpi);
   if (!firmware.room) return 0;
   runtime_tiles::grid = {size_t(columns), size_t(rows)};
-  ui::configure(display_dpi, firmware.look);
+  ui::configure(display_dpi, firmware.look, width, height);
   firmware.bind();
   preview_images::bind();
   firmware.cells();
@@ -244,6 +244,42 @@ int preview_language(const char *code) {
   const bool own = screen_text::choose(code);
   if (runtime_tiles::enabled) theme::redraw();
   return own ? 1 : 0;
+}
+// One face of the screensaver's clock, as the screen draws it (module clock_faces, docs/CLOCK_FACES.md): `key` as the
+// app sends it (`glass`, `fan`, `pride`...), `look` 0 light, 1 dark, 2 the screen's own. Drawn over the whole glass on
+// the top layer at the preview's own time, read from the frame and taken away again; the editor shows it as the face's
+// picture (SaverFace.vue), so there is one drawing of each face, the firmware's. Null for a face this build lacks.
+const uint32_t *preview_clock_face(const char *key, int look) {
+#ifdef SD_MOD_CLOCK_FACES
+  using runtime_tiles::SaverFace;
+  const std::string face = key ? key : "";
+  SaverFace f;
+  f.kind = face == "glass" ? SaverFace::GLASS : face == "classic" ? SaverFace::CLASSIC : face == "bauhaus" ? SaverFace::BAUHAUS : SaverFace::DIGITAL;
+  if (f.kind == SaverFace::DIGITAL) {
+    const auto library = runtime_tiles::clock_faces::face_of(face);
+    if (library == runtime_tiles::clock_faces::NONE || face == "digital" || face == "analog" || face == "dial" || face == "corner") return nullptr;
+    f.kind = SaverFace::LIBRARY;
+    f.library = library;
+  }
+  f.look = look == 0 ? SaverFace::LIGHT : look == 2 ? SaverFace::FOLLOW : SaverFace::DARK;
+  f.seconds = false;
+  auto *root = lv_obj_create(lv_layer_top());
+  lv_obj_remove_style_all(root);
+  lv_obj_set_size(root, width, height);
+  lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
+  const esphome::ESPTime now = runtime_tiles::now_time ? runtime_tiles::now_time() : esphome::ESPTime{};
+  runtime_tiles::clock_faces::draw(root, f, now, {}, "");
+  lv_refr_now(display);
+  static std::vector<uint32_t> picture;
+  picture = framebuffer;
+  lv_obj_delete(root);
+  runtime_tiles::clock_faces::forget();
+  lv_refr_now(display);
+  return picture.data();
+#else
+  (void) key; (void) look;
+  return nullptr;
+#endif
 }
 // What a hold on tile `index` opens (runtime_tiles::hold_card): 2 for a light's colour card, else the runtime card
 // built anew and 1 when it paints itself (docs/CARD_PARTS.md).
@@ -416,6 +452,13 @@ const char *preview_layout() {
         o["fill"] = lv_color_to_u32(lv_obj_get_style_bg_color(object, LV_PART_INDICATOR)) & 0xFFFFFF;
       o["type"] = lv_obj_check_type(object, &lv_image_class) ? "image" : lv_obj_check_type(object, &lv_slider_class) ? "slider"
                 : lv_obj_check_type(object, &lv_arc_class) ? "arc" : lv_obj_check_type(object, &lv_button_class) ? "button" : "object";
+      // A cover's window or bar (docs/COVERS.md): where the cover is drawn and where its handle stands, how it is drawn.
+      if (const auto *v = runtime_tiles::cover_view::of(object)) {
+        auto cover = o["cover"].to<JsonObject>();
+        cover["drawn"] = v->motion.drawn; cover["handle"] = v->motion.handle.value; cover["tilt"] = v->tilt.value;
+        cover["turns"] = v->turns; cover["bar"] = v->bar; cover["moving"] = v->moving;
+        cover["kind"] = static_cast<int>(v->kind); cover["way"] = static_cast<int>(v->way); cover["style"] = static_cast<int>(v->style);
+      }
     }
     for (uint32_t i = 0; i < lv_obj_get_child_count(object); ++i) walk(lv_obj_get_child(object, i), id, card);
   };

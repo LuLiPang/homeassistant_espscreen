@@ -39,26 +39,31 @@ CONSEQUENCES = {
 # theme::shades() is for leaving something out, or putting it elsewhere, where the glass shows no shade. It is no way
 # to choose a colour or a ground: those come from a part. Each asker and what it leaves out or moves.
 SHADES = {
+    'cover_view_lvgl.h': 'a cover as a window: ink keeps the sliders, which are its levels',
     'climate_card_lvgl.h': 'a humidity ring at half strength round the number',
     'runtime_tiles.h': 'a favourite as a card on its picture',
+    'media_large_lvgl.h': 'a large cover tile\'s words at the corners of the cover (ink keeps the tall card)',
     'tile_picture_lvgl.h': 'a picture under a tile\'s words',
     'saver_lvgl.h': 'the screensaver\'s words on the picture itself (they stand on a band)',
     'weather_chart.h': 'the two tones of a weather icon, a grey cloud before a sun (each condition has its own glyph)',
-    'media_card_lvgl.h': 'the soft edges of a rolling line (it does not roll on ink anyway)',
+    'rolling_line.h': 'the soft edges of a rolling line (it does not roll on ink anyway)',
     'tile_widgets_lvgl.h': 'a graph\'s soft edges: its fill fading down, its ends fading out',
 }
 # screen_motion::still() is for what draws again by itself (docs/GLASS_KINDS.md, "What moves"). Each asker and what
 # stands still there, so a new one is a decision someone made.
 MOVES = {
+    'cover_view_lvgl.h': 'a cover that glides to where it is, and its chevrons (a still glass has no views at all)',
     'runtime_tiles.h': 'what counts each second (a time left, a picture\'s pace, the second hand, a start\'s wait, the '
                        'network told again), a name and a second line that roll, the swipe\'s glow, and a clock '
                        'face\'s minute hand where the app does not say (it asks for a drawing every minute)',
     'module_dock.h': 'the strip\'s glide to its next view when a key at an end of the dots is pressed',
+    'module_todo.cpp': 'a ticked item keeps its place longer before the list closes up, a print a finger would '
+                       'otherwise tap through',
     'module_doorbell.cpp': 'the bars that run while someone talks at the door',
-    'energy_view.cpp': 'the dots that travel along a flow of power',
-    'module_clock_faces.cpp': 'a face\'s seconds hand, and the slow drift of a face',
+    'module_energy_flow.h': 'the dots that travel along a flow of power',
+    'module_clock_faces.cpp': 'a face\'s seconds hand, and its minute hand to start with',
     'travel_stripe_lvgl.h': 'the stripe that glides along a cover while it travels',
-    'media_card_lvgl.h': 'a title that rolls',
+    'rolling_line.h': 'a line that rolls: a tile\'s name, a title, a plugin\'s line, the top bar\'s name and state',
     'clock_tile_lvgl.h': 'a clock tile\'s seconds hand',
     'picture_rounds_lvgl.h': 'the screensaver\'s photos that drift',
     'tile_controls_lvgl.h': 'the spinner, which says busy by turning',

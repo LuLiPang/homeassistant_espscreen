@@ -106,7 +106,7 @@ a:hover { text-decoration: underline; }
   .side-folded .conn { justify-content: center; padding: 4px 0; }
   .side-folded .nav-item { justify-content: center; padding: 0; gap: 0; }
   .side-folded .label-row { justify-content: center; padding: 10px 0 4px; }
-  .side-folded .screen-item .nav-item, .side-folded .screen-item.update .nav-item { padding: 0; position: relative; }
+  .side-folded .screen-item .nav-item, .side-folded .screen-item.update .nav-item, .side-folded .screen-item.plugin-news-row .nav-item { padding: 0; position: relative; }
   .side-folded .screen-item .spin, .side-folded .screen-item .sub-icon, .side-folded .screen-item .row-ring { position: absolute; top: 3px; right: 6px; }
   .side-folded .builds-btn { width: 100%; }
   .side-folded .screen-item .row-ring { width: 10px; height: 10px; border-radius: 50%; background: var(--side-bg); box-shadow: 0 0 0 2px var(--side-bg); }
@@ -151,6 +151,9 @@ a:hover { text-decoration: underline; }
 .screen-item { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: 8px; position: relative; }
 .screen-item .nav-item { height: 34px; padding-right: 34px; }
 .screen-item.update .nav-item { padding-right: 58px; }
+/* A row with plugin updates keeps the room of its pill (the puzzle and its number side by side), so a word like Offline
+   never lies under it. */
+.screen-item.plugin-news-row .nav-item { padding-right: 74px; }
 .screen-item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Its picture (app 0.4.110, ScreenMini.vue): the screen's own glass with the tiles of its home page, in the screens' light
    look whatever the editor's; a screen that is away is a dark glass. */
@@ -344,14 +347,14 @@ a:hover { text-decoration: underline; }
 /* The head's three parts never lie over each other. The state and its key at the right take what they need: they are
    what a change waits on, and their words are as long as the language makes them. The tabs stand in the middle while
    both sides have room, the name gives way first (it ends in dots), then the tabs' words: on a wide page whose head
-   is under 900 px the tabs are their icons, and a head narrower still shortens them rather than cover them. Before
+   is under 960 px (four tabs, measured in German, French, Spanish, Hungarian and Russian) the tabs are their icons, and a head narrower still shortens them rather than cover them. Before
    2026-11-29 the right part had half of what the tabs left and lay over them when it needed more: with a tile
    selected and a change unsaved, "Save & send" covered two of the three tabs on a window of 1500 px. */
 .main-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: 14px; padding: 0 18px; min-height: 56px; border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; z-index: 4; container: head / inline-size; }
 .main-head .tabs, .main-head .tabs > button { min-width: 0; }
 .main-head .tabs .tab-word { overflow: hidden; text-overflow: ellipsis; }
 @media (min-width: 961px) {
-  @container head (max-width: 900px) {
+  @container head (max-width: 960px) {
     .main-head .tabs .tab-word { display: none; }
     .main-head .tabs > button { padding: 5px 10px; }
   }
@@ -1049,6 +1052,7 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .set-head h1, .set-head h2 { font-size: 20px; }
 .set-head p { color: var(--muted); font-size: 13px; max-width: 62ch; }
 .set-back { display: inline-flex; align-items: center; gap: 2px; margin-left: -4px; padding: 2px 6px 2px 2px; border-radius: 6px; color: var(--accent); font-size: 12.5px; font-weight: 500; background: none; }
+.app.phone .set-back { min-height: 40px; }
 .set-back:hover { background: var(--accent-soft); }
 .set-back .ui-icon { font-size: 16px; }
 .set-column > .set-card, .set-column > .card { width: 100%; }
@@ -1270,7 +1274,7 @@ td code { white-space: nowrap; }
   .side .label-row #refresh { opacity: 1; }
   .side:not(.sheet) .row-end { position: static; height: auto; }
   .side:not(.sheet) .details-toggle { display: none; }
-  .side:not(.sheet) .screen-item .nav-item, .side:not(.sheet) .screen-item.update .nav-item { padding-right: 8px; }
+  .side:not(.sheet) .screen-item .nav-item, .side:not(.sheet) .screen-item.update .nav-item, .side:not(.sheet) .screen-item.plugin-news-row .nav-item { padding-right: 8px; }
   .side:not(.sheet) #screens { display: contents; }
   .side:not(.sheet) .screen-item { display: contents; }
   .side:not(.sheet) .screen-details { display: none; }
@@ -2018,7 +2022,8 @@ section.advanced code { font-size: 11.5px; }
 .sp-history summary::-webkit-details-marker { display: none; }
 .sp-history[open] summary .ui-icon { transform: rotate(90deg); }
 .sp-history[open] summary { margin-bottom: 8px; }
-.plugin-pill small { font-size: 10.5px; font-weight: 700; margin-left: 1px; }
+.plugin-pill { width: auto; min-width: 24px; padding: 0 4px; display: inline-flex; align-items: center; gap: 1px; }
+.plugin-pill small { font-size: 10.5px; font-weight: 700; line-height: 1; }
 .plugin-news .ui-icon { color: var(--danger); }
 .plugin-update-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .update-hour { max-width: 220px; }
@@ -2117,7 +2122,8 @@ section.advanced code { font-size: 11.5px; }
 
 /* A plugin's tile on a page (design): a placeholder in the tile's own frame, its icon, name and one example line, and
    the plugin it comes from at the bottom. The real drawing is the plugin's own, on the glass. */
-.plugin-face { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto; gap: 6px; padding: 10px 12px;
+.plugin-face { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px; padding: 10px 12px;
+  container-type: size; overflow: hidden;
   background: repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in srgb, var(--accent) 5%, transparent) 8px 16px); border-radius: inherit; }
 .plugin-face-icon { font-size: 22px; color: var(--accent); line-height: 1; }
 .plugin-face-words { display: grid; gap: 2px; align-content: end; min-width: 0; }
@@ -2127,6 +2133,14 @@ section.advanced code { font-size: 11.5px; }
 .plugin-face-tag .mdi { font-size: 12px; }
 .plugin-face.compact { gap: 2px; padding: 8px 10px; }
 .plugin-face.compact .plugin-face-tag { display: none; }
+/* A low card (one cell of a 4.3-inch glass) drops what does not fit, the plugin's name first and the example line after it,
+   so no words stand under the card; the lowest has its icon beside the name. Heights are those inside the padding. */
+@container (max-height: 79px) { .plugin-face-tag { display: none; } }
+@container (max-height: 55px) { .plugin-face-words small { display: none; } }
+@container (max-height: 39px) {
+  .plugin-face-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 18px; }
+  .plugin-face-words { position: absolute; inset: 0 10px 0 34px; align-content: center; }
+}
 /* A plugin's card as the firmware drew it (stores/faces.ts): the picture is the whole card, edge and corners, so the
    editor's own card under it shows no ground and no line of its own. */
 .plugin-glass { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); display: block; pointer-events: none; }

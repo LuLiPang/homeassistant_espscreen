@@ -731,6 +731,31 @@ class Run:
         await asyncio.sleep(0.5)
         if (await self.render('_dock-dots', keep=False)).tobytes() != before.tobytes():
             self.failures.append('dock: page 1 looks different after the Dock opened from the dots closed again')
+        # Beside the dots the bar is the chevrons': a tap well inside the room the look gives the dots, and past the dots
+        # themselves, turns the page and opens nothing (dock::dots_fit).
+        scale = shapes['dpi'] / 170
+        beside = int(0.42 * 160 * scale)
+        if shapes['look'] == 'standard' and pages * 9 * scale < beside - 2:
+            start = len(self.lines)
+            await self.tap(width // 2 + beside, height - 12)
+            await self.page_done(1)
+            if any('page dots: dock' in l for l in self.lines[start:]):
+                self.failures.append('dock: a tap beside the page dots opened it')
+            await self.tap(width // 2 - beside, height - 12)
+            await self.page_done(0)
+            # And on the dots themselves right after a chevron: still leafing (module_dock.h, LEAFING_MS).
+            start = len(self.lines)
+            for x in (width - 30, width // 2):
+                await self.call('render_finger', x=x, y=height - 12, down=True)
+                await asyncio.sleep(0.1)
+                await self.call('render_finger', x=x, y=height - 12, down=False)
+                await asyncio.sleep(0.2)
+            await self.page_done(min(2, pages - 1))
+            if any('page dots: dock' in l for l in self.lines[start:]):
+                self.failures.append('dock: a tap on the page dots right after a chevron opened it')
+            await self.call('render_page', page=0)
+            await self.page_done(0)
+            self.warnings.append(f'dock: a tap {beside} px beside the middle of the page dots turns the page')
         # Up once more over the open Dock goes home: from page 2, the Dock opens and a second swipe up lands on page 1.
         await self.call('render_page', page=1)
         await self.page_done(1)
@@ -1093,6 +1118,46 @@ class Run:
         self.warnings.append('Offline swipes passed with the API client disconnected; active layout survived malformed updates')
         return await self.self_test()
 
+    async def plugin_drags(self, probe):
+        """A finger drags an lv_arc and an lv_slider of a plugin from end to end over the first tile, slowly and as a quick
+        flick (LVGL's gesture): both are the control's to the last point, and neither turns a page or is a flick over the
+        tiles (touch_input::dragging_control). The same flick over the tile without a control is one."""
+        said = lambda start, *texts: [l for l in self.lines[start:] if any(t in l for t in texts)]
+        taken = ('flick: no tap', 'page swipe: page')
+        self.client.switch_command(self.swipe_switch.key, True)
+        await asyncio.sleep(0.3)
+        box, ends = None, {}
+        for kind in ('arc', 'slider'):
+            start = len(self.lines)
+            await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': kind}})
+            line = await self.until(lambda l: probe(l, 'control at '), 10, f'the {kind}', start)
+            box = x1, y1, x2, y2 = [int(v) for v in line.rsplit(' ', 1)[1].split(',')]
+            # Along the upper half, so the angle of an arc grows all the way.
+            y, left, right = y1 + (y2 - y1) // 3, x1 + (x2 - x1) // 10, x2 - (x2 - x1) // 10
+            for pace, count, step in (('slow', 60, 0.03), ('quick', 12, 0.005)):
+                start = len(self.lines)
+                # It rests on its last point for a few reads of the panel before it lifts.
+                await self.finger([(left + (right - left) * min(i, count) // count, y) for i in range(count + 1 + int(0.15 / step))], step=step)
+                await asyncio.sleep(0.5)
+                end = said(start, 'control released', 'control lost')
+                ends[kind, pace] = end[-1].split('control ', 1)[1] if end else 'nothing'
+                if said(start, *taken) or 'released' not in ends[kind, pace]:
+                    self.failures.append(f'a {pace} drag of a plugin\'s {kind} was taken from it: {ends[kind, pace]}, {said(start, *taken)}')
+            if ends[kind, 'slow'] != ends[kind, 'quick']:
+                self.failures.append(f'a quick drag of a plugin\'s {kind} ends at {ends[kind, "quick"]}, a slow one at {ends[kind, "slow"]}')
+            await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'control_end'}})
+            await asyncio.sleep(0.3)
+        self.warnings.append(f'drags of a plugin\'s controls: {ends}')
+        # Over the bare tile, leftwards from its right side.
+        start = len(self.lines)
+        y = (box[1] + box[3]) // 2
+        await self.finger([(box[2] - 4 - (box[2] - box[0] - 8) * i // 12, y) for i in range(13)])
+        await asyncio.sleep(1)
+        if not said(start, *taken) or any(probe(l, 'tile=0 tap') for l in self.lines[start:]):
+            self.failures.append('a quick flick over a plugin tile without a control is no flick any more')
+        await self.call('show_page', page=1)
+        await self.page_done(0)
+
     async def plugin_round(self, grid):
         """The plugin host (docs/PLUGINS.md) on the real firmware, with the host probe plugin built in
         (tests/fixtures/plugins/host_probe): a layout with a plugin tile on page 1 and on page 2 and a sensor tile whose
@@ -1108,7 +1173,7 @@ class Run:
         said = lambda start, text: sum(probe(line, text) for line in self.lines[start:])
         # Lists (plugin API 0.12): texts, and picks of a choice with the words the person saw.
         lists = {'words': ['a', 'b'], 'picks': [{'value': '1', 'label': 'One'}, {'value': '3', 'label': 'Three'}]}
-        tiles = [dict(entity='plugin:host_probe.probe', name='Probe', slot=0, options={'plugin': {'word': 'Hello', **lists}}),
+        tiles = [dict(entity='plugin:host_probe.probe', name='Probe', slot=0, options={'plugin': {'word': 'Hello', 'room': 'climate.room', **lists}}),
                  dict(entity='sensor.hall', name='Hall', slot=1, options={'tap': 'plugin:host_probe.open'}),
                  dict(entity='plugin:host_probe.probe', name='Second', slot=grid.slots, options={'plugin': {'word': 'Two'}})]
         record = send_layout.migrate_legacy(dict(title='Plugins', tiles=tiles), grid)
@@ -1158,6 +1223,11 @@ class Run:
         height = await self.until(lambda l: probe(l, 'tile=0 label height'), 10, 'the height of a label', start)
         if re.search(r'height=(\d+) line=(\d+)', height).group(1) != re.search(r'height=(\d+) line=(\d+)', height).group(2):
             self.failures.append(f'a label is not one line high: {height}')
+        # A line that rolls (plugin API 0.30): on, the same again, and off with its dots back. A glass of ink never rolls.
+        roll = await self.until(lambda l: probe(l, 'tile=0 marquee'), 10, 'the rolling line of tile 0', start)
+        on, again, off = (int(v) for v in re.search(r'on=(\d) again=(\d) off=(\d)', roll).groups())
+        if not (on == again == (0 if self.build.inks else 1) and off == 1):
+            self.failures.append(f'ui::marquee does not roll and stop: {roll}')
         # A tile renamed in the editor (plugin API 0.29, plugin_host made_from): the editor's save of a name reaches the
         # plugin, whose card is made again and gets the new name in create(); then the old name back for the rest.
         probe_tile = next(t for page in record['layout']['pages'] for t in page['tiles']
@@ -1344,6 +1414,34 @@ class Run:
         await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'re': body['re'], 'ok': True, 'result': {
             'prices': days[1]['prices'], 'start': 1791410400}}})
         await self.until(lambda l: probe(l, f'message re={body["re"]} ok=1 prices=96'), 10, 'a mapped answer of 96 prices', start)
+        # A key of the plugin on its tile (plugin API 0.31, ui::takes_taps): pressed it lights, and the tile around it does
+        # not, as with the keys of a thermostat's tile; its tap is the tile's on_tap, with the point.
+        where = (await self.navigation_state())['tile']
+        quiet = await self.until(lambda l: probe(l, 'tile=0 tick'), 10, 'a tick', len(self.lines))
+        of = lambda line: re.search(r'ground=(\w+) key=(\w+)', line).groups()
+        made = next(l for l in self.lines if probe(l, 'tile=0 create'))
+        wide, high = (int(v) for v in re.search(r'create (\d+)x(\d+)', made).groups())
+        key = (where[0] - wide // 4, where[1] - high // 2 + 10)
+        start = len(self.lines)
+        await self.call('render_finger', x=key[0], y=key[1], down=True)
+        await asyncio.sleep(0.4)
+        pressed = await self.until(lambda l: probe(l, 'tile=0 tick'), 10, 'a tick under the finger', len(self.lines))
+        await self.call('render_finger', x=key[0], y=key[1], down=False)
+        await asyncio.sleep(0.5)
+        self.warnings.append(f'a key pressed: card and key {of(quiet)} -> {of(pressed)}')
+        if of(quiet)[0] != of(pressed)[0] or (of(quiet)[1] == of(pressed)[1]) != bool(self.build.inks):
+            self.failures.append(f'a key of a plugin tile pressed: card and key were {of(quiet)}, are {of(pressed)}')
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'roll'}})
+        await asyncio.sleep(1.4 + 4)   # its reading pause, then a part of its round where a curve differs most from a line
+        start = len(self.lines)
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'roll_check'}})
+        rolled = await self.until(lambda l: probe(l, 'roll before='), 10, 'the rolling line', start)
+        before_at, after_at, end_at = (int(v) for v in re.search(r'before=(-?\d+) after=(-?\d+) end=(-?\d+)', rolled).groups())
+        self.warnings.append(f'a rolling line at {before_at} of {end_at} stands at {after_at} after a refresh of the style under it')
+        if not self.build.inks and (before_at == 0 or abs(after_at - before_at) > 2):
+            self.failures.append(f'a rolling line jumps when the style under it is refreshed: {before_at} -> {after_at} of {end_at}')
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'roll_end'}})
+        await self.plugin_drags(probe)
         # A tap on the plugin tile: on_press as the finger lands (plugin API 0.11), then through the touch guard to on_tap;
         # the plugin opens its card.
         start = len(self.lines)
@@ -1385,6 +1483,54 @@ class Run:
         await self.until(lambda l: probe(l, 'press'), 10, 'on_press', start)
         await self.until(lambda l: probe(l, 'card open') and 'tile=0' in l, 10, 'the card opened', start)
         await self.until(lambda l: probe(l, 'card tick'), 10, 'the card ticked', start)
+        # A wish (plugin API 0.31) for an entity of an option, which no tile of the screen shows: the tile and its open card
+        # hear the value at once, one action goes out, Home Assistant's refusal puts it back, and its word ends it. A
+        # burst of steps is one action once it rests, and a popup shown from the card hears the card's tile.
+        room = lambda state, degrees: {'entities': {'room': {'state': state, 'name': 'Room', 'attributes': {'temperature': degrees}}}}
+        wish = lambda field, *w: self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe',
+                                            'm': {'do': 'wish', 'e': 'climate.room', 'f': field, 'w': list(w)}})
+        hears = lambda who, state, degrees, start, what: self.until(
+            lambda l: probe(l, f'{who} room state={state} temperature={degrees:.1f}'), 12, what, start)
+        actions = lambda name, since: [dict(c.data) for c in calls[since:] if c.service == name]
+        TEMPERATURE, HVAC_MODE = 8, 9
+        report = lambda state, degrees: self.sender.synchronize(self.inbox.object_id, record, region, values(3, room(state, degrees)), bars)
+        mark = len(self.lines)
+        await report('off', 20)
+        await hears('tile', 'off', 20, mark, 'the room as it is')
+        mark, before_wish = len(self.lines), len(calls)
+        await wish(HVAC_MODE, 'heat')
+        await hears('tile', 'heat', 20, mark, 'the tile shows the wish')
+        await hears('card', 'heat', 20, mark, 'the card shows the wish')
+        await asyncio.sleep(0.3)
+        assert actions('climate.set_hvac_mode', before_wish) == [{'entity_id': 'climate.room', 'hvac_mode': 'heat'}], calls[before_wish:]
+        # Home Assistant refuses it: the old value is back on both.
+        refused = next(c for c in calls[before_wish:] if c.service == 'climate.set_hvac_mode')
+        assert refused.call_id, 'the screen asked for no answer'
+        mark = len(self.lines)
+        self.client.send_homeassistant_action_response(refused.call_id, False, 'no such mode')
+        await hears('tile', 'off', 20, mark, 'a refusal puts the tile back')
+        await hears('card', 'off', 20, mark, 'a refusal puts the card back')
+        mark, before_wish = len(self.lines), len(calls)
+        await wish(TEMPERATURE, '20.5', '21', '21.5', '22')
+        await hears('tile', 'off', 22, mark, 'the last step shows')
+        assert not actions('climate.set_temperature', before_wish), 'a step went out before the finger rested'
+        await asyncio.sleep(1.2)
+        assert [a['temperature'] for a in actions('climate.set_temperature', before_wish)] == ['22'], 'a burst is one action'
+        await report('off', 20.0)   # a message from before the action: the wish stays in front
+        await report('off', 22.0)
+        await asyncio.sleep(4)
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'wish_popup'}})
+        await hears('popup', 'off', 22, mark, 'Home Assistant took it, and the popup hears the card\'s tile')
+        assert not said(mark, 'tile room state=off temperature=20.0'), 'a report from before the wish showed'
+        mark = len(self.lines)
+        await wish(TEMPERATURE, '23')
+        await hears('popup', 'off', 23, mark, 'the popup shows the wish')
+        await wish(TEMPERATURE, 'warm')
+        await self.until(lambda l: probe(l, 'wish sent=0'), 10, 'no number is refused', mark)
+        await report('off', 23.0)
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'popup_close'}})
+        await asyncio.sleep(0.6)
+        self.warnings.append('wish: shown at once on tile, card and popup, put back on a refusal, a burst of steps one action')
         # Pictures on the card (plugin API 0.13): its place asks for its picture as a plugin tile's do, as a card's
         # (owner plugin_card, with the entity it shows), the harness answers as the app does, and the piece lands on the
         # place. A board without pictures lays the card out without the place and asks for nothing.
@@ -2093,6 +2239,44 @@ class Run:
         await asyncio.sleep(0.6)
         await home()
         await keep('awake-again')
+        return made
+
+    async def settings_round(self):
+        """The screen's own settings (settings_screen.h, docs/SETTINGS.md): every part this board has, each sheet of its
+        pager (the parts' list beside it on a wide glass), light and dark.
+        A part the board has nothing on opens the menu, and is left out."""
+        made = 0
+
+        async def show(page, sheet=0, choose=-1):
+            start = len(self.lines)
+            await self.call('render_settings', page=page, sheet=sheet, choose=choose)
+            for _ in range(40):
+                found = [line for line in self.lines[start:] if 'settings page=' in line]
+                if found:
+                    numbers = dict(re.findall(r'(\w+)=(-?\d+)', found[-1].split('settings page=', 1)[1].join(['page=', ''])))
+                    await asyncio.sleep(0.5)
+                    return {key: int(value) for key, value in numbers.items()}
+                await asyncio.sleep(0.1)
+            raise RuntimeError('settings: no answer from render_settings')
+
+        for dark in (False, True):
+            self.client.switch_command(self.dark_switch.key, dark)
+            await asyncio.sleep(1.2)
+            suffix = '-dark' if dark else ''
+            seen = set()
+            for page in (0, 1, 2, 3, 4, 5, 6, 7, 250):
+                state = await show(page)
+                if state['page'] in seen:
+                    continue
+                seen.add(state['page'])
+                name = {250: 'extras', 5: 'plugins'}.get(state['page'], str(state['page']))
+                for sheet in range(state['sheets']):
+                    if sheet:
+                        await show(page, sheet)
+                    await self.render(f'settings-{name}-{sheet + 1}{suffix}')
+                    made += 1
+            await self.call('render_close_cards')
+        self.client.switch_command(self.dark_switch.key, False)
         return made
 
     async def clock_saver_wakes(self):
@@ -2903,6 +3087,89 @@ class Run:
             await asyncio.sleep(1.0)
         return 1
 
+    async def press_box(self, x, y, name):
+        """What a finger down at (x, y) changes on the glass; it slides off before it lifts, so nothing is tapped."""
+        from PIL import ImageChops
+        rest = (await self.snapshot(self.out / f'{name}-rest.ppm')).convert('RGB').copy()
+        await self.call('render_finger', x=x, y=y, down=True)
+        await asyncio.sleep(0.12)
+        held = (await self.snapshot(self.out / f'{name}-pressed.ppm')).convert('RGB').copy()
+        await self.call('render_finger', x=2, y=2, down=True)
+        await asyncio.sleep(0.15)
+        await self.call('render_finger', x=2, y=2, down=False)
+        await asyncio.sleep(0.5)
+        held.save(self.out / f'{name}-pressed.png')
+        box = ImageChops.difference(rest, held).getbbox()
+        self.warnings.append(f'{name}: a press at {x},{y} changed {box} of {rest.size}')
+        return box
+
+    def part_pressed(self, box, at):
+        """The box itself when it is a part's press (around the finger, far from the whole card), and None on ink."""
+        if self.build.inks:
+            return None
+        # Less than a quarter of the glass: a whole-page card is most of it (the energy card's dots move meanwhile).
+        small = box and box[0] <= at[0] < box[2] and box[1] <= at[1] < box[3] and \
+            (box[2] - box[0]) * (box[3] - box[1]) < self.canvas[0] * self.canvas[1] // 4
+        return box if small else 'a part'
+
+    async def press_panel(self, grid):
+        """--only press: a press on a drawn part lights the part and not the card (docs/CARD_PARTS.md): a room's calendar
+        card and its booking key, the energy card and its solar circle."""
+        import calendar_feed
+        import energy_tiles
+        from core import extras, state_message
+        prefs, states = energy_tiles.house('full-noon')
+        states = {**states, 'calendar.rooms': {'state': 'off', 'attributes': {'friendly_name': 'Rooms', 'supported_features': 1}}}
+        record = send_layout.migrate_legacy(dict(title='Press', tiles=[
+            dict(entity='calendar.rooms', name='Room A', slot=0, options={'size': 'full', 'style': 'room'}),
+            dict(entity='screen.energy', name='', slot=grid.slots, options={'size': 'full'})]), grid)
+        tiles = send_layout.compile_tiles(record['layout'], grid)
+        values = []
+        for i, t in enumerate(tiles):
+            extra = extras(t, states, energy=prefs) or {}
+            if t['entity'] == 'calendar.rooms':
+                extra = {**extra, 'cal': calendar_feed.card(t, {'calendar.rooms': []}, states, {}, MOMENT.tzinfo, MOMENT)}
+            values.append(state_message(i, t, states, extra))
+        region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
+        start = len(self.lines)
+        await self.sender.synchronize(self.inbox.object_id, record, region, values, [[{'k': 'clock'}] for _ in record['layout']['pages']])
+        await self.call('render_page', page=0)
+        await self.page_done(0)
+        await asyncio.sleep(1.0)
+        await self.render('press-room')
+        # The booking key: the first spot from the foot up, in three columns, whose press is a part's; on ink none shows.
+        width, height = self.canvas
+        found = None
+        for n in range(4, 14):   # above the page bar
+            for x in (width // 6, width // 2, width * 5 // 6):
+                at = (x, height - n * height // 24)
+                box = await self.press_box(*at, 'press-room')
+                if self.build.inks:
+                    if box:
+                        self.failures.append(f'a press on the room card changed {box} on ink')
+                elif box and box == self.part_pressed(box, at):
+                    found = box
+                    break
+            if found or self.build.inks:
+                break
+        if not found and not self.build.inks:
+            self.failures.append('no booking key of the room card lit by itself')
+        start = len(self.lines)
+        await self.call('render_page', page=1)
+        await self.page_done(1)
+        await asyncio.sleep(1.5)
+        if not self.build.inks:   # its words on ink are the energy card's own rounds' to judge
+            await self.render('press-energy')
+        circles = {m[1]: (int(m[2]), int(m[3])) for line in self.lines for m in [energy_tiles.CIRCLE.search(line)] if m}
+        at = next((at for entity, at in circles.items() if 'solar' in entity), None)
+        if not at:
+            self.failures.append(f'no solar circle in the log: {circles}')
+        else:
+            box = await self.press_box(*at, 'press-energy')
+            if box != self.part_pressed(box, at):
+                self.failures.append(f'a press on the solar circle changed {box}')
+        return 2
+
     async def todo_panel(self, grid):
         """The to-do card (module todo, docs/TODO.md) on this board: lists on every size of tile, a finger that ticks an
         item on a tile, the full screen, its keyboard, a letter's accents, and a name offered while typing. The lists
@@ -3026,6 +3293,10 @@ class Run:
         spots = await self.slots()
         if 'todo.shopping' not in spots:
             raise RuntimeError('The to-do tile is not on the page')
+        # Under a finger the row lights, not the card around it; a glass of ink shows no press.
+        box = await self.press_box(*spots['todo.shopping'], 'todo')
+        if box != self.part_pressed(box, spots['todo.shopping']):
+            self.failures.append(f'a press on a to-do item changed {box}')
         # A finger ticks the row in the middle of the list: it shows at once, in its place, and the list closes up
         # only when the finger has been away for a moment.
         await self.tap(*spots['todo.shopping'])
@@ -3225,8 +3496,12 @@ class Run:
         px = lambda n: (n * scale + 50) // 100
         mm = lambda n: (dpi * n + 12) // 25
         large = subs.get('LOOK', 'standard') == 'standard'
-        bar_key, bar_y = px(60 if large else 40), px(16 if large else 8)
-        bar_x = px(16 if large else 10)
+        # detail_bar::metrics: the capsule and the keys in it, 11 mm keys on glass of 8 inches and more (ui::large_glass).
+        tenths = int((int(subs['PANEL_W']) ** 2 + int(subs['PANEL_H']) ** 2) ** 0.5 * 10 / dpi + 0.5)
+        inset, cap_x, cap_y = px(4 if large else 3), px(12 if large else 7), px(8 if large else 4)
+        bar_key = max(px(60 if large else 40), mm(11) if tenths >= 80 else 0)
+        bar_x, bar_y = cap_x + inset, cap_y + inset
+        bar_bottom = cap_y + bar_key + 2 * inset
 
         def keys(field=False):
             # The page's text area stands above the keys, so the keyboard comes without its own field
@@ -3237,7 +3512,7 @@ class Run:
             if width - kw < mm(24):
                 kw = width
             floats = kw < width
-            top = bar_y + bar_key + px(12)
+            top = bar_bottom + px(12)
             whole = height - top - (margin if floats else 0) < 2 * sp + fieldh + gaps + 4 * mm(7)
             if whole:
                 top = 0
@@ -3637,36 +3912,12 @@ class Run:
         await show('vacuum-card-unavailable', *scene('unavailable', features=0, battery=None, vc={'map': card_map, 'rooms': four, 'rt': routines}))
         return 1
 
-    async def humidifier_panel(self, grid):
-        """Humidifiers and dehumidifiers (firmware 0.42.0+) as tiles of every size and as their card, in the states Home
-        Assistant has for them: drying, humidifying, idle, off, without a humidity sensor, unavailable. Each scene is its own layout; the cards a finger
-        opens are rendered, the laundry room's in Dark mode too."""
+    def thermostat_round(self, grid, states, heading):
+        """What the rounds of a thermostat's kinds share: show(name, tiles) lays tiles of these states out, first fit, and
+        renders every page; card(name, entity) opens the card of a tile on the glass with a finger and renders it."""
         from core import extras, state_message
-        def unit(state, name, device_class='humidifier', action=None, current=None, target=None, modes=None, mode=None, **more):
-            attributes = {'friendly_name': name, 'device_class': device_class, 'min_humidity': 0, 'max_humidity': 100,
-                          'supported_features': 1 if modes else 0, **more}
-            if modes:
-                attributes.update(available_modes=modes, mode=mode)
-            if action:
-                attributes['action'] = action if state == 'on' else 'off'
-            if current is not None:
-                attributes['current_humidity'] = current
-            if target is not None:
-                attributes['humidity'] = target
-            return {'state': state, 'attributes': attributes, 'last_changed': MOMENT.isoformat()}
-        # A generic hygrostat on a smart plug in a laundry room (GitHub #128): a dehumidifier with Home Assistant's away
-        # mode; a bedroom humidifier with every standard mode; and the rest of what Home Assistant reports.
-        states = {'humidifier.laundry': unit('on', 'Laundry room', 'dehumidifier', 'drying', 68, 55, ['normal', 'away'], 'normal'),
-                  'humidifier.bedroom': unit('on', 'Bedroom', 'humidifier', 'humidifying', 38, 45,
-                                             ['normal', 'eco', 'sleep', 'boost', 'auto', 'baby'], 'sleep'),
-                  'humidifier.living': unit('on', 'Living room', 'humidifier', 'idle', 46, 45, ['normal', 'eco', 'boost'], 'eco'),
-                  'humidifier.office': unit('off', 'Office', 'dehumidifier', 'off', 52, 50),
-                  'humidifier.cellar': unit('on', 'Cellar', 'dehumidifier', None, None, 60),
-                  'humidifier.attic': unit('unavailable', 'Attic'),
-                  # An integration's own modes have no icon: the card lists them by name.
-                  'humidifier.closet': unit('on', 'Closet', 'dehumidifier', 'idle', 51, 50, ['continuous', 'laundry', 'auto'], 'laundry')}
         region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
-        async def show(name, tiles_in, title='Humidity'):
+        async def show(name, tiles_in, title=heading):
             tiles_in = [dict(t) for t in tiles_in]
             # First fit, page after page: a tile spans its size's columns and rows from the cell it starts in.
             spans = {'single': (1, 1), 'wide': (2, 1), 'tall': (1, 2), 'square': (2, 2), 'full': (grid.columns, grid.rows)}
@@ -3707,14 +3958,14 @@ class Run:
         async def card(name, entity, dark=False):
             spots = await self.slots()
             if entity not in spots:
-                self.warnings.append(f'humidifier: {entity} is not on the glass for {name}')
+                self.warnings.append(f'{heading}: {entity} is not on the glass for {name}')
                 return
             await self.hold(*spots[entity])
             opened = await self.alarm_until(lambda c: c['open'], f'holding {entity} never opened its card')
             await asyncio.sleep(0.8)
             await self.render(name)
             if opened['faults']:
-                self.warnings.append(f'humidifier card {entity}: {opened["faults"]}')
+                self.warnings.append(f'card of {entity}: {opened["faults"]}')
             if dark:
                 self.client.switch_command(self.dark_switch.key, True)
                 await asyncio.sleep(1.5)
@@ -3723,6 +3974,76 @@ class Run:
                 await asyncio.sleep(1.5)
             await self.tap(*opened['back'][:2])
             await self.alarm_until(lambda c: not c['open'], 'Back never closed the card')
+        return show, card
+
+    async def water_heater_panel(self, grid):
+        """Water heaters (firmware 0.72.0+, wishlist 194) as tiles of every size and as their card: every operation mode
+        Home Assistant names with the away mode, one with two modes, one that only switches, one off, modes of an
+        integration's own without a temperature to set, Fahrenheit, unavailable."""
+        def unit(state, name, features, modes=None, current=None, target=None, away=None, low=40, high=65, step=0.5):
+            attributes = {'friendly_name': name, 'min_temp': low, 'max_temp': high, 'target_temp_step': step, 'supported_features': features}
+            if modes:
+                attributes.update(operation_list=modes, operation_mode=state)
+            for key, value in (('current_temperature', current), ('temperature', target), ('away_mode', away)):
+                if value is not None:
+                    attributes[key] = value
+            return {'state': state, 'attributes': attributes, 'last_changed': MOMENT.isoformat()}
+        every = ['off', 'eco', 'electric', 'gas', 'heat_pump', 'high_demand', 'performance']
+        states = {'water_heater.utility': unit('heat_pump', 'Utility room', 15, every, 48.5, 55, 'off'),
+                  'water_heater.camper': unit('electric', 'Camper', 11, ['off', 'eco', 'electric'], 52, 60),
+                  'water_heater.kitchen': unit('on', 'Kitchen', 9, None, 41, 45),
+                  'water_heater.bath': unit('off', 'Bathroom', 11, ['off', 'eco', 'performance'], 31, 55),
+                  'water_heater.garage': unit('high_demand', 'Garage', 15, every, 118, 122, 'on', 110, 140, 1),
+                  'water_heater.attic': unit('unavailable', 'Attic', 0),
+                  'water_heater.evo': unit('auto', 'Stored hot water', 14, ['auto', 'on', 'off'], 54, None, 'off')}
+        show, card = self.thermostat_round(grid, states, 'Hot water')
+        e = lambda entity, **options: dict(entity='water_heater.' + entity, options=options)
+        await show('water-tiles', [e(x.split('.')[1]) for x in states if x != 'water_heater.evo'])
+        self.client.switch_command(self.dark_switch.key, True)
+        await asyncio.sleep(1.5)
+        await self.render('water-tiles-dark')
+        self.client.switch_command(self.dark_switch.key, False)
+        await asyncio.sleep(1.5)
+        for name in ('utility', 'camper', 'kitchen', 'bath', 'garage'):
+            await card(f'water-card-{name}', f'water_heater.{name}', dark=name == 'utility')
+        await show('water-own-modes', [e('evo')])
+        await card('water-card-evo', 'water_heater.evo')
+        await show('water-wide', [e('camper', size='wide', controls='setpoint'), e('utility', size='wide', controls='mode'),
+                                  e('garage', size='wide', controls='setpoint'), e('bath', size='wide', controls='setpoint')])
+        await show('water-square', [e('utility', size='square', controls='setpoint_mode'), e('camper'), e('bath')])
+        await show('water-tall', [e('camper', size='tall', controls='setpoint_mode'), e('garage', size='tall', controls='setpoint')])
+        await show('water-watch', [e('utility', display='watch'), e('camper', display='watch')])
+        await show('water-full', [e('utility', size='full', controls='setpoint_mode')])
+        return 1
+
+    async def humidifier_panel(self, grid):
+        """Humidifiers and dehumidifiers (firmware 0.42.0+) as tiles of every size and as their card, in the states Home
+        Assistant has for them: drying, humidifying, idle, off, without a humidity sensor, unavailable. Each scene is its own layout; the cards a finger
+        opens are rendered, the laundry room's in Dark mode too."""
+        def unit(state, name, device_class='humidifier', action=None, current=None, target=None, modes=None, mode=None, **more):
+            attributes = {'friendly_name': name, 'device_class': device_class, 'min_humidity': 0, 'max_humidity': 100,
+                          'supported_features': 1 if modes else 0, **more}
+            if modes:
+                attributes.update(available_modes=modes, mode=mode)
+            if action:
+                attributes['action'] = action if state == 'on' else 'off'
+            if current is not None:
+                attributes['current_humidity'] = current
+            if target is not None:
+                attributes['humidity'] = target
+            return {'state': state, 'attributes': attributes, 'last_changed': MOMENT.isoformat()}
+        # A generic hygrostat on a smart plug in a laundry room (GitHub #128): a dehumidifier with Home Assistant's away
+        # mode; a bedroom humidifier with every standard mode; and the rest of what Home Assistant reports.
+        states = {'humidifier.laundry': unit('on', 'Laundry room', 'dehumidifier', 'drying', 68, 55, ['normal', 'away'], 'normal'),
+                  'humidifier.bedroom': unit('on', 'Bedroom', 'humidifier', 'humidifying', 38, 45,
+                                             ['normal', 'eco', 'sleep', 'boost', 'auto', 'baby'], 'sleep'),
+                  'humidifier.living': unit('on', 'Living room', 'humidifier', 'idle', 46, 45, ['normal', 'eco', 'boost'], 'eco'),
+                  'humidifier.office': unit('off', 'Office', 'dehumidifier', 'off', 52, 50),
+                  'humidifier.cellar': unit('on', 'Cellar', 'dehumidifier', None, None, 60),
+                  'humidifier.attic': unit('unavailable', 'Attic'),
+                  # An integration's own modes have no icon: the card lists them by name.
+                  'humidifier.closet': unit('on', 'Closet', 'dehumidifier', 'idle', 51, 50, ['continuous', 'laundry', 'auto'], 'laundry')}
+        show, card = self.thermostat_round(grid, states, 'Humidity')
         e = lambda entity, **options: dict(entity=entity, options=options)
         everyone = [e(x) for x in states if x != 'humidifier.closet']
         await show('humidifier-tiles', everyone)
@@ -3766,7 +4087,10 @@ class Run:
             return {'state': 'cool', 'attributes': attributes, 'last_changed': MOMENT.isoformat()}
         # 393: a temperature, a fan, off and on. 425: the same with swing. 8: a fan coil with a fan alone, no temperature
         # to set and no turn_off or turn_on, so its card has no setpoint card and its power key sets the mode "off".
-        states = {'climate.ducted': unit('Ducted', 393), 'climate.split': unit('Split unit', 425),
+        # The split unit's name is longer than the top bar's room on most glass: it stops before the power key the card
+        # puts in the bar and rolls by (detail_bar::make_room, rolling_line.h), where it ran on under the key before (a
+        # 4.3-inch glass, 2026-12-09).
+        states = {'climate.ducted': unit('Ducted', 393), 'climate.split': unit('Split unit in the living room', 425),
                   'climate.fan_coil': unit('Fan coil', 8, swing=False)}
         states['climate.fan_coil']['attributes'].pop('temperature')
         # A thermostat that keeps a range: the longest line a tile writes ("Heat/Cool · 18 - 22° · Now 21.5°"), which a
@@ -5113,6 +5437,400 @@ class Run:
         self.failures += [f'bars: {f}' for f in faults]
         return len(seen)
 
+    async def cover_panel(self, grid):
+        """Covers (`--only cover`, docs/COVERS.md): every kind, side and style as a tile and as its card, and then the
+        way one moves, with a finger and with Home Assistant answering it. COVER_ONLY picks the parts (looks, kinds,
+        cards, bars, moves), COVER_LOOK a style for every tile (flat, window, real), COVER_HOUR the time of day."""
+        from core import extras, state_message
+        if os.environ.get('COVER_HOUR'):
+            await self.call('render_time', epoch=int(MOMENT.replace(hour=int(os.environ['COVER_HOUR'])).timestamp()))
+        def unit(name, device_class, position, features=15, state=None, tilt=None):
+            attributes = {'friendly_name': name, 'device_class': device_class, 'supported_features': features}
+            if position is not None:
+                attributes['current_position'] = position
+            if tilt is not None:
+                attributes['current_tilt_position'] = tilt
+            return {'state': state or ('open' if position else 'closed'), 'attributes': attributes, 'last_changed': MOMENT.isoformat()}
+        states = {'cover.curtains': unit('Curtains', 'curtain', 40), 'cover.open': unit('Curtains', 'curtain', 100),
+                  'cover.closed': unit('Curtains', 'curtain', 0), 'cover.moving': unit('Curtains', 'curtain', 60, state='closing'),
+                  'cover.left': unit('Bedroom', 'curtain', 40), 'cover.right': unit('Office', 'curtain', 40),
+                  'cover.shade': unit('Skylight', 'shade', 40), 'cover.up': unit('Bathroom', 'shade', 40),
+                  'cover.blind': unit('Kitchen', 'blind', 40, 255, tilt=60), 'cover.slats': unit('Study', 'blind', 0, 255, tilt=10),
+                  'cover.shutter': unit('Shutter', 'shutter', 40), 'cover.gate': unit('Gate', 'gate', 50),
+                  'cover.awning': unit('Awning', 'awning', 60), 'cover.garage': unit('Garage', 'garage', 45),
+                  'cover.window': unit('Roof window', 'window', 30), 'cover.motor': unit('Motor', 'curtain', None, 11, state='open'),
+                  'cover.gone': unit('Unavailable', 'curtain', None, 15, state='unavailable'),
+                  'cover.unsaid': unit('No position yet', 'curtain', None, 15, state='open')}
+        closes = {'cover.left': 'left', 'cover.right': 'right', 'cover.up': 'bottom', 'cover.gate': 'sides'}
+        show, card = self.thermostat_round(grid, states, 'Covers')
+        look = {'cover_look': os.environ['COVER_LOOK']} if os.environ.get('COVER_LOOK') else {}
+        def e(entity, **options):
+            entity = 'cover.' + entity
+            return dict(entity=entity, options={**({'closes': closes[entity]} if entity in closes else {}), **look, **options})
+        async def both(name, tiles):
+            await show(name, tiles)
+            self.client.switch_command(self.dark_switch.key, True)
+            await asyncio.sleep(1.5)
+            await self.render(name + '-dark')
+            self.client.switch_command(self.dark_switch.key, False)
+            await asyncio.sleep(1.5)
+        only = os.environ.get('COVER_ONLY', 'looks,kinds,cards,bars,moves').split(',')
+        if 'looks' in only:
+            for style in ('flat', 'window', 'real'):
+                await both(f'cover-{style}', [e(k, size='wide', controls='position', cover_look=style) for k in ('curtains', 'shade', 'blind')][:grid.rows])
+            await show('cover-fabric', [e('curtains', size='wide', controls='position', fabric=c) for c in ('red', 'green', 'blue', 'gray')][:grid.rows])
+        if 'kinds' in only:
+            await show('cover-wide', [e(k, size='wide', controls='position') for k in ('curtains', 'left', 'right', 'shade', 'up', 'shutter', 'awning', 'garage', 'gate')])
+            await show('cover-square', [e(k, size='square', controls='position') for k in ('curtains', 'blind', 'gate')])
+            await show('cover-keys', [e(k, size='square', controls='buttons') for k in ('curtains', 'shade', 'motor', 'unsaid')])
+            await show('cover-tall', [e(k, size='tall', controls='position') for k in ('curtains', 'shade', 'left', 'gone')])
+            await show('cover-slats', [e(k, size='square', controls='position_tilt') for k in ('blind', 'slats')])
+            await show('cover-full', [e('curtains', size='full', controls='position')])
+        if 'bars' in only:
+            await both('cover-strip', [e(k, inline='slider') for k in ('curtains', 'left', 'right', 'shade', 'awning', 'closed')][:grid.slots])
+            if grid.columns > 1:
+                await show('cover-slats-wide', [e(k, size='wide', controls='position_tilt') for k in ('blind', 'slats', 'curtains')][:max(1, grid.slots // 2)])
+            await show('cover-cell', [e(k, controls='position') for k in ('curtains', 'left', 'right', 'shade', 'awning', 'closed')][:grid.slots])
+        if 'cards' in only:
+            kinds = ('curtains', 'left', 'right', 'shade', 'up', 'blind', 'slats', 'shutter', 'awning', 'garage', 'gate', 'window', 'motor', 'unsaid', 'open', 'closed')  # an unavailable tile opens no card
+            for at in range(0, len(kinds), grid.slots):
+                await show('_group', [e(k) for k in kinds[at:at + grid.slots]])
+                for k in kinds[at:at + grid.slots]:
+                    await card(f'cover-card-{k}', f'cover.{k}', dark=k in ('curtains', 'blind'))
+        if 'moves' in only and not self.build.inks:  # nothing moves on a glass of ink: its covers are levels
+            await self.cover_moves(grid, unit, look)
+        return 1
+
+    async def covers_now(self):
+        """The covers' views on the glass, as the program has them now (render_covers), and whether their clock runs."""
+        start = len(self.lines)
+        await self.call('render_covers')
+        line = await self.until(lambda l: 'covers clock=' in l, 10, 'render_covers', start)
+        found, text = [], line.split('covers clock=', 1)[1]
+        for item in text[2:].strip().split(';'):
+            parts = item.split(':')
+            if len(parts) != 12 - 1:
+                continue
+            number = lambda t: float('nan') if 'nan' in t else float(t)
+            x, y, w, h = (int(n) for n in parts[3].split(','))
+            opened, shut, length, middle = (number(n) for n in parts[6].split(','))
+            drawn, handle, real, asked_, finger = (number(n) for n in parts[7].split(','))
+            found.append(dict(tag=int(parts[0]), bar=parts[1] == '1', turns=parts[2] == '1', x=x, y=y, w=w, h=h, way=int(parts[4]), style=int(parts[5]),
+                              open=opened, shut=shut, length=length, middle=middle, drawn=drawn, handle=handle, real=real, asked=asked_, finger=finger,
+                              moving=int(parts[8]), ready=parts[9] == '1', tilt=number(parts[10])))
+        return found, text[0] == '1'
+
+    async def cover_moves(self, grid, unit, look):
+        """The way a cover moves: its handle goes where it was sent, the cover itself only where Home Assistant says it
+        is; a finger takes it at any moment; a stop, a refusal and a cover that only opens and closes. Every step is
+        read back from the program, and a strip of pictures is kept of what one sees."""
+        import math
+        from core import extras, state_message
+        calls, faults = [], []
+        self.client.subscribe_service_calls(calls.append)
+        states = {'cover.a': unit('Curtains', 'curtain', 100)}
+        region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
+        size = 'square' if grid.columns > 1 and grid.rows > 1 else 'tall'
+        film, strips = [], []
+        async def place(options=None, **state):
+            states['cover.a'] = unit(**state) if state else states['cover.a']
+            tile = dict(entity='cover.a', name='Curtains', slot=0, options={'size': size, 'controls': 'position', **look, **(options or {})})
+            record = send_layout.migrate_legacy(dict(title='Covers', tiles=[tile]), grid)
+            self._cover = (record, send_layout.compile_tiles(record['layout'], grid), [[{'k': 'clock'}] for _ in record['layout']['pages']])
+            await push()
+            await self.call('render_page', page=0)
+            await self.page_done(0)
+            await asyncio.sleep(1.2)
+        async def push(position=None, state=None, **more):
+            if position is not None or state is not None:
+                old = states['cover.a']
+                attributes = {**old['attributes'], **({'current_position': position} if position is not None else {}), **more}
+                states['cover.a'] = {**old, 'state': state or ('open' if attributes.get('current_position') else 'closed'), 'attributes': attributes}
+            record, tiles, bars = self._cover
+            await self.sender.synchronize(self.inbox.object_id, record, region, [state_message(i, t, states, extras(t, states)) for i, t in enumerate(tiles)], bars)
+        async def view(turns=False):
+            found, running = await self.covers_now()
+            mine = [v for v in found if v['turns'] == turns]
+            if not mine:
+                raise RuntimeError(f'cover: no view on the glass: {found}')
+            return {**mine[-1], 'clock': running}  # an open card's, over the tile's own
+        async def shot(label):
+            film.append((label, await self.snapshot(self.out / '_film.ppm')))
+        def cut(name):
+            """The pictures since the last cut, side by side: the window alone, with what was happening under it."""
+            if not film:
+                return
+            box = frame
+            parts = [(label, image.crop(box)) for label, image in film]
+            w, h = parts[0][1].size
+            columns = min(6, len(parts))
+            sheet = Image.new('RGB', (columns * (w + 8) + 8, -(-len(parts) // columns) * (h + 26) + 8), (250, 250, 250))
+            pen = ImageDraw.Draw(sheet)
+            for n, (label, image) in enumerate(parts):
+                x, y = 8 + n % columns * (w + 8), 8 + n // columns * (h + 26)
+                sheet.paste(image, (x, y))
+                pen.text((x, y + h + 4), label, fill=(20, 20, 20))
+            sheet.save(self.out / f'{name}.png')
+            strips.append(name)
+            film.clear()
+        def check(ok, what):
+            if not ok:
+                faults.append(what)
+        async def sent(service, since, timeout=4):
+            end = time.monotonic() + timeout
+            while time.monotonic() < end:
+                found = [c for c in calls[since:] if c.service == service]
+                if found:
+                    return found[-1]
+                await asyncio.sleep(0.03)
+            raise RuntimeError(f'cover: the screen never sent {service}: {[c.service for c in calls[since:]]}')
+        def lane(v):
+            """The glass's point of a position, on the first edge, and the way it moves."""
+            across = v['way'] >= 2
+            def point(position, mirror=False):
+                at = v['open'] + (v['shut'] - v['open']) * (1 - position / 100)
+                if mirror:
+                    at = v['length'] - at
+                return (round(v['x'] + at), round(v['y'] + v['middle'])) if across else (round(v['x'] + v['middle']), round(v['y'] + at))
+            return point
+        async def down(point):
+            await self.call('render_finger', x=point[0], y=point[1], down=True)
+            await asyncio.sleep(0.08)
+        async def move(a, b, steps=10, pause=0.02):
+            for n in range(1, steps + 1):
+                await self.call('render_finger', x=round(a[0] + (b[0] - a[0]) * n / steps), y=round(a[1] + (b[1] - a[1]) * n / steps), down=True)
+                await asyncio.sleep(pause)
+        async def up(point):
+            await self.call('render_finger', x=point[0], y=point[1], down=False)
+            await asyncio.sleep(0.08)
+        near = lambda a, b, by=2.5: not math.isnan(a) and abs(a - b) <= by
+
+        # ---- at rest: nothing runs
+        await place(name='Curtains', device_class='curtain', position=100)
+        v = await view()
+        frame = (max(0, v['x'] - 6), max(0, v['y'] - 6), min(self.canvas[0], v['x'] + v['w'] + 6), min(self.canvas[1], v['y'] + v['h'] + 6))
+        check(v['ready'] and not v['clock'] and near(v['drawn'], 100, 0.1) and near(v['handle'], 100, 0.1), f'at rest: {v}')
+        # ---- Home Assistant closes it, and reports on the way
+        await shot('open')
+        for position in (80, 55, 30, 10):
+            await push(position, 'closing')
+            for _ in range(2):
+                await asyncio.sleep(0.12)
+                await shot(f'closing {position}')
+        moving = await view()
+        check(moving['moving'] == -1 and moving['clock'], f'a cover that closes does not drift: {moving}')
+        await push(0, 'closed')
+        await asyncio.sleep(0.2)
+        await shot('closed')
+        await asyncio.sleep(1.6)
+        await shot('rest')
+        v = await view()
+        check(near(v['drawn'], 0, 0.1) and not v['clock'] and v['moving'] == 0, f'closed: {v}')
+        cut('cover-moves-closing')
+        # ---- a drag: the cover follows the finger, the handle stays where it was let go, the cover goes back and waits
+        await push(40, 'open')
+        await asyncio.sleep(1.6)
+        v = await view()
+        at = lane(v)
+        since = len(calls)
+        await shot('40')
+        await down(at(40))
+        await move(at(40), at(80))
+        await asyncio.sleep(0.1)
+        held = await view()
+        await shot('finger at 80')
+        check(near(held['finger'], 80, 3) and near(held['drawn'], held['finger'], 0.1) and near(held['handle'], held['finger'], 0.1), f'the cover does not follow the finger: {held}')
+        check(not calls[since:], f'an action went out while the finger was down: {[c.service for c in calls[since:]]}')
+        # A report under the finger moves nothing.
+        await push(41, 'open')
+        await asyncio.sleep(0.25)
+        still = await view()
+        check(near(still['drawn'], held['finger'], 0.1), f'a report moved the cover under the finger: {still}')
+        await up(at(80))
+        call = await sent('cover.set_cover_position', since)
+        went = float(call.data.get('position', 'nan'))
+        check(near(went, held['finger'], 0.6) and call.data.get('entity_id') == 'cover.a', f'let go at {held["finger"]}, sent {dict(call.data)}')
+        for n in range(4):
+            await asyncio.sleep(0.07)
+            v = await view()
+            check(near(v['handle'], went, 0.6), f'the handle left its place after the finger did: {v}')
+            await shot(f'let go +{n}')
+        await asyncio.sleep(0.6)
+        v = await view()
+        await shot('waits')
+        check(near(v['drawn'], 41, 0.6) and near(v['handle'], went, 0.6) and near(v['asked'], went, 0.6), f'after letting go: {v}')
+        await push(55, 'opening')
+        await asyncio.sleep(0.5)
+        await shot('opening 55')
+        v = await view()
+        check(v['drawn'] > 45 and near(v['handle'], went, 0.6) and v['moving'] == 1, f'on its way: {v}')
+        await push(round(went), 'open')
+        await asyncio.sleep(1.8)
+        await shot('there')
+        v = await view()
+        check(near(v['drawn'], went, 0.6) and near(v['handle'], went, 0.6) and math.isnan(v['asked']) and not v['clock'], f'arrived: {v}')
+        cut('cover-moves-drag')
+        # ---- interrupted: sent shut, taken again on its way, put elsewhere
+        since = len(calls)
+        v = await view()
+        at = lane(v)
+        low = at(3)
+        await down(low); await up(low)   # a tap near its shut end sends it there
+        call = await sent('cover.set_cover_position', since)
+        check(float(call.data['position']) < 8, f'a tap at 3 sent {dict(call.data)}')
+        await push(60, 'closing')
+        await asyncio.sleep(0.9)
+        await shot('sent shut, at 60')
+        v = await view()
+        check(v['handle'] < 8 and near(v['drawn'], 60, 1.5), f'before it is taken again: {v}')
+        since = len(calls)
+        grip = at(v['handle'])
+        await down(grip)
+        await move(grip, at(50))
+        await asyncio.sleep(0.1)
+        await shot('taken, 50')
+        taken = await view()
+        check(near(taken['finger'], 50, 4) and near(taken['drawn'], taken['finger'], 0.1), f'taken on its way: {taken}')
+        await push(58, 'closing')        # it closes on while the finger holds it
+        await asyncio.sleep(0.2)
+        check(near((await view())['drawn'], taken['finger'], 0.1), 'a report on its way moved it under the finger')
+        await up(at(50))
+        call = await sent('cover.set_cover_position', since)
+        check(near(float(call.data['position']), taken['finger'], 0.6), f'the new place went out as {dict(call.data)}')
+        await asyncio.sleep(0.9)
+        v = await view()
+        await shot('new place')
+        check(near(v['handle'], taken['finger'], 0.6), f'the old place came back: {v}')
+        # ---- stopped by a remote short of it: the handle comes back to the cover
+        await push(56, 'closing'); await asyncio.sleep(0.2)
+        await push(30, 'closing'); await asyncio.sleep(0.6)
+        await push(30, 'open')
+        for n in range(3):
+            await asyncio.sleep(0.1)
+            await shot(f'stopped +{n}')
+        await asyncio.sleep(1.0)
+        v = await view()
+        check(near(v['drawn'], 30, 0.6) and near(v['handle'], 30, 0.6) and math.isnan(v['asked']), f'stopped short: {v}')
+        cut('cover-moves-interrupted')
+        # ---- Home Assistant goes away under the finger: nothing is sent
+        v = await view(); at = lane(v); since = len(calls)
+        await down(at(30)); await move(at(30), at(70))
+        await push(state='unavailable')
+        await asyncio.sleep(0.3)
+        await up(at(70))
+        await asyncio.sleep(0.5)
+        check(not [c for c in calls[since:] if c.service.startswith('cover.')], f'a cover that went away was still sent {[c.service for c in calls[since:]]}')
+        await shot('unavailable')
+        await push(30, 'open')
+        await asyncio.sleep(1.0)
+        # ---- Home Assistant refuses: the handle comes back and the tile says so
+        v = await view(); at = lane(v); since = len(calls)
+        await down(at(30)); await move(at(30), at(90)); await up(at(90))
+        call = await sent('cover.set_cover_position', since)
+        await asyncio.sleep(0.5)
+        v = await view()
+        check(near(v['handle'], float(call.data['position']), 2), f'sent to {call.data["position"]} the handle is not there: {v}')
+        self.client.send_homeassistant_action_response(call.call_id, False, 'no', b'')
+        await asyncio.sleep(0.9)
+        v = await view()
+        check(near(v['handle'], 30, 1) and math.isnan(v['asked']), f'after a refusal: {v}')
+        await shot('refused')
+        # ---- the two halves of a shut curtain part under one finger, either way
+        await push(0, 'closed'); await asyncio.sleep(1.8)
+        for side, mirror in (('left', False), ('right', True)):
+            # (A busy computer can lose the last step of the finger before, which then asked for another place than 0.)
+            for _ in range(60):
+                v = await view()
+                if math.isnan(v['asked']) and near(v['handle'], 0, 0.5):
+                    break
+                await asyncio.sleep(0.25)
+            at = lane(v); since = len(calls)
+            await down(at(0, mirror)); await move(at(0, mirror), at(60, mirror)); await asyncio.sleep(0.1)
+            held = await view()
+            await shot(f'opened by the {side}')
+            check(near(held['finger'], 60, 4), f'the {side} half opened to {held["finger"]} under a finger at 60')
+            await move(at(60, mirror), at(0, mirror), 6)   # put back: it goes out as the place it was let go at
+            await up(at(0, mirror))
+            await sent('cover.set_cover_position', since)
+            await push(0, 'closed'); await asyncio.sleep(1.4)
+        cut('cover-moves-halves')
+        # ---- a cover that only opens and closes: pulled less than half nothing happens, past it it goes
+        await place(name='Motor', device_class='curtain', position=None, features=11, state='open')
+        spots = await self.slots()
+        await self.hold(*spots['cover.a'])
+        opened = await self.alarm_until(lambda c: c['open'], 'holding the motor never opened its card')
+        await asyncio.sleep(0.8)
+        v = await view(); at = lane(v)
+        frame = (max(0, v['x'] - 6), max(0, v['y'] - 6), min(self.canvas[0], v['x'] + v['w'] + 6), min(self.canvas[1], v['y'] + v['h'] + 6))
+        since = len(calls)
+        await down(at(100)); await move(at(100), at(70)); await asyncio.sleep(0.5)
+        held = await view()
+        await shot('pulled a little')
+        check(held['drawn'] > 80, f'pulled 30 of 100 it already stands at {held["drawn"]}')
+        await up(at(70)); await asyncio.sleep(0.8)
+        check(not [c for c in calls[since:] if c.service.startswith('cover.')], 'a short pull sent an action')
+        await down(at(100)); await move(at(100), at(25)); await asyncio.sleep(0.5)
+        held = await view()
+        await shot('pulled over')
+        check(held['drawn'] < 25, f'pulled past the middle it stands at {held["drawn"]}')
+        await up(at(25))
+        await sent('cover.close_cover', since)
+        await asyncio.sleep(0.9)
+        v = await view()
+        check(near(v['handle'], 0, 0.6) and near(v['drawn'], 100, 0.6), f'pulled shut, before Home Assistant says so: {v}')
+        await shot('sent')
+        await push(state='closing'); await asyncio.sleep(0.5)
+        await shot('closing')
+        await push(state='closed'); await asyncio.sleep(1.8)
+        v = await view()
+        check(near(v['drawn'], 0, 0.6) and near(v['handle'], 0, 0.6), f'the motor is shut: {v}')
+        await shot('closed')
+        cut('cover-moves-pull')
+        await self.tap(*opened['back'][:2])
+        await self.alarm_until(lambda c: not c['open'], 'Back never closed the card')
+        # ---- the keys of a card: close, stop, and the slats' own window
+        await place(name='Kitchen', device_class='blind', position=100, features=255, tilt=80)
+        spots = await self.slots()
+        await self.hold(*spots['cover.a'])
+        opened = await self.alarm_until(lambda c: c['open'], 'holding the blind never opened its card')
+        await asyncio.sleep(0.8)
+        v = await view()
+        turner = await view(turns=True)
+        frame = (max(0, v['x'] - 6), max(0, v['y'] - 6), min(self.canvas[0], turner['x'] + turner['w'] + 6), min(self.canvas[1], v['y'] + v['h'] + 6))
+        keys = [k for k in opened['modes'] if k[1] > v['y'] + v['h'] - 4 or k[0] > turner['x'] + turner['w']][:3]
+        since = len(calls)
+        await shot('open')
+        await self.tap(*keys[2][:2])
+        await sent('cover.close_cover', since)
+        await push(70, 'closing'); await asyncio.sleep(0.7)
+        await shot('closing 70')
+        v = await view()
+        check(near(v['handle'], 0, 2) and near(v['drawn'], 70, 2), f'the close key: {v}')
+        since = len(calls)
+        await self.tap(*keys[1][:2])
+        await sent('cover.stop_cover', since)
+        await asyncio.sleep(0.7)
+        v = await view()
+        check(near(v['handle'], v['drawn'], 0.6), f'after stop the handle still waits: {v}')
+        await push(66, 'open'); await asyncio.sleep(0.9)
+        await shot('stopped')
+        at = lane(turner); since = len(calls)
+        await down(at(80)); await move(at(80), at(20)); await asyncio.sleep(0.15)
+        held = await view(turns=True)
+        await shot('slats to 20')
+        check(near(held['finger'], 20, 4) and near(held['drawn'], held['finger'], 0.1), f'the slats under a finger: {held}')
+        await up(at(20))
+        call = await sent('cover.set_cover_tilt_position', since)
+        check(near(float(call.data.get('tilt_position', 'nan')), held['finger'], 0.6), f'the slats went out as {dict(call.data)}')
+        await push(66, 'open', current_tilt_position=20); await asyncio.sleep(1.2)
+        await shot('turned')
+        v = await view()
+        check(near(v['tilt'], 20, 1), f'the window beside it does not turn its slats: {v}')
+        cut('cover-moves-card')
+        await self.tap(*opened['back'][:2])
+        self.failures += [f'cover: {fault}' for fault in faults]
+        self.warnings.append(f'cover: {len(strips)} strips, {len(calls)} calls')
+
     async def drive(self):
         self.client = APIClient('127.0.0.1', self.item.port, None)
         for _ in range(240):
@@ -5151,7 +5869,7 @@ class Run:
         if self.only != 'plugin':
             await self.render('starting')
         # Each step of it as the screen says it (firmware 0.38.0), from Wi-Fi to an update, then back as it was.
-        if 'render_boot' in self.services and self.only not in ('plugin', 'dock', 'pager', 'climate', 'paper'):  # the Dock's round needs no boot screens
+        if 'render_boot' in self.services and self.only not in ('plugin', 'dock', 'pager', 'cover', 'climate', 'paper', 'settings'):  # the Dock's round needs no boot screens
             for name, given in BOOT_STATES:
                 await self.call('render_boot', **{**BOOT_DEFAULTS, **given})
                 await self.render(name)
@@ -5206,6 +5924,10 @@ class Run:
             return 1, await self.climate_panel(grid)
         if self.only == 'humidifier':
             return 1, await self.humidifier_panel(grid)
+        if self.only == 'waterheater':
+            return 1, await self.water_heater_panel(grid)
+        if self.only == 'cover':
+            return 1, await self.cover_panel(grid)
         if self.only == 'vacuum':
             return 1, await self.vacuum_panel(grid)
         if self.only == 'vacuumtile':
@@ -5218,6 +5940,8 @@ class Run:
             return 1, await self.calendar_panel(grid)
         if self.only == 'emoji':
             return 1, await self.calendar_panel(grid, emoji=True)
+        if self.only == 'press':
+            return 1, await self.press_panel(grid)
         if self.only == 'todo':
             return 1, await self.todo_panel(grid)
         if self.only == 'text':
@@ -5232,6 +5956,8 @@ class Run:
             return 1, await self.standby_round()
         if self.only == 'paper':
             return pages, await self.look_book(pages)
+        if self.only == 'settings':
+            return pages, await self.settings_round()
         if self.only == 'alertlife':
             return 1, await self.alert_life_round()
         checks = await self.self_test()
@@ -5330,7 +6056,7 @@ def main():
     parser.add_argument('--out', type=Path, default=REPO / '.esphome' / 'render' / 'out')
     parser.add_argument('--work', type=Path, help='where the host builds go (default: .esphome/render/build)')
     parser.add_argument('--camera', default='960x540', help='the camera picture of the camera alert, WxH')
-    parser.add_argument('--only', choices=['alertlife', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper'], help='after the demo layout arrives, run only this stage')
+    parser.add_argument('--only', choices=['alertlife', 'cover', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
     parser.add_argument('--plugin', type=Path, help='a plugin folder (docs/PLUGINS.md) to build into the variants, then run the plugin '
                         'round alone: tests/fixtures/plugins/host_probe proves the plugin host on the real firmware')
     parser.add_argument('--grid', help='another grid than the board\'s own, COLUMNSxROWS (2x4), as New screen builds a screen '
@@ -5384,7 +6110,8 @@ def main():
             print(f'{item.key}: BUILD FAILED\n{output[-2000:]}', flush=True)
             continue
         built = time.monotonic()
-        run = Run(build, args.out / item.key, pictures, camera, 'plugin' if args.plugin else args.only, greys=args.greys)
+        run = Run(build, args.out / item.key, pictures, camera, 'settings' if args.only == 'settings' else 'plugin' if args.plugin else args.only,
+                  greys=args.greys)
         try:
             summary = asyncio.run(run.run())
         except Exception as error:  # a program that crashed or stopped answering

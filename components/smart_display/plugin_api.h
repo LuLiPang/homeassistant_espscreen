@@ -22,6 +22,7 @@
 #include "audio_owner.h"
 #include "hw.h"
 #include "roomy.h"
+#include "sd_files.h"
 #include "theme.h"
 #include "ui_scale.h"
 
@@ -39,7 +40,7 @@ namespace tessera {
 // minor after which an older plugin would still build but work wrongly (0.4, where on_tick changed its meaning): such a
 // plugin is refused in one sentence. What each minor brought and took away: the plugins repository's
 // docs/FIRMWARE_API.md, "Versions".
-constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 29;
+constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 33;
 
 // The screen's fixed fonts, largest first. A tile takes the largest that fits; a plugin brings no font of its own.
 // VALUE is the big number of a watch card, HEADLINE a card's large words, TITLE a card's name, BODY its second line,
@@ -113,6 +114,9 @@ class Tile : public InPsram {
   virtual void on_tick(uint32_t epoch) {}
   // The screen went light or dark: set the colours again (theme roles have another value now).
   virtual void on_theme() {}
+  // Whether a tap at tap_point() may follow another at once (0.31): true for a key that calls tessera::wish, so fast taps
+  // on + all count (a wish folds them into one action). By default a second tap within 600 ms is a bounce.
+  virtual bool tap_repeats() { return false; }
   // A tap on the tile that the touch filter let through (tap_point() says where).
   virtual void on_tap() {}
   // What came of the picture of one of its places (0.17): once when it is on its place, or when it did not come, and
@@ -146,6 +150,9 @@ class Card : public InPsram {
   virtual void on_theme() {}
   // Back was pressed: true keeps the card open (it went back a step of its own), false lets it close.
   virtual bool on_back() { return false; }
+  // Whether a tap at tap_point() may follow another at once (0.31): true for a key that calls tessera::wish, so fast taps
+  // on + all count (a wish folds them into one action). By default a second tap within 600 ms is a bounce.
+  virtual bool tap_repeats() { return false; }
   // A tap on the card's room (CardContext::parent) that the touch filter let through (0.12): a finger that moved or
   // was too short never comes, a bounce on the same spot within 600 ms is one tap, a tap on another spot is its own.
   // tap_point() says where, in the card's own pixels, so a list knows its row. The objects of tessera::ui take no taps,
@@ -195,11 +202,17 @@ class Popup : public InPsram {
   // Once a second while it shows, with the screen's clock; once a minute on a still glass.
   virtual void on_tick(uint32_t epoch) {}
   virtual void on_theme() {}
+  // Whether a tap at tap_point() may follow another at once (0.31): true for a key that calls tessera::wish, so fast taps
+  // on + all count (a wish folds them into one action). By default a second tap within 600 ms is a bounce.
+  virtual bool tap_repeats() { return false; }
   // A tap on the card through the touch filter, as Card::on_tap: tap_point() says where, in the room's pixels.
   virtual void on_tap() {}
   // It goes by itself (its close key, a tap beside it, the screen going dark, an update, an alert, another plugin's
   // popup): the last call before it is deleted. Not when its own plugin closed it or showed another.
   virtual void on_dismiss() {}
+  // The data of the tile it was shown from (0.31): as Tile::on_state for a plugin tile, or of the card it was shown from,
+  // as Card::on_state. Right after open(), and whenever it changed. Nothing for a popup shown from elsewhere.
+  virtual void on_state(JsonObjectConst data) {}
   // What came of a place's picture (0.27, a popup with an id of the manifest's `popups`), as a card's on_picture.
   virtual void on_picture(lv_obj_t *place, PictureState state) {}
 };
@@ -219,12 +232,13 @@ struct TapContext {
 };
 
 // The rows a plugin adds to the screen's settings page (hold the top bar): Settings > Plugins > the plugin's page,
-// drawn exactly as Tessera's own rows. A value lives where the plugin keeps it, usually an ESPHome entity of its
-// plugin.yaml (a switch, a number, a select), so Home Assistant and the app show and change the same thing.
+// drawn, paged and summed up exactly as Tessera's own parts are (docs/SETTINGS.md): one model for every page, whoever
+// brings its rows. A value lives where the plugin keeps it, usually an ESPHome entity of its plugin.yaml (a switch, a
+// number, a select), so Home Assistant and the app show and change the same thing.
 class SettingsPage {
  public:
   struct Item {
-    enum Kind : uint8_t { TOGGLE, NUMBER, CHOICE, ACTION, INFO, CARD } kind;
+    enum Kind : uint8_t { TOGGLE, NUMBER, CHOICE, ACTION, INFO, CARD, GROUP } kind;
     std::string label, confirm, icon, card;
     int low = 0, high = 0, step = 1;
     std::string unit;
@@ -240,7 +254,8 @@ class SettingsPage {
   // A number between low and high in steps, with - and + keys and a unit straight after it ("%", " min").
   SettingsPage &number(const char *label, int low, int high, int step, const char *unit, std::function<int()> read,
                        std::function<void(int)> write);
-  // One of a few words; a tap takes the next.
+  // One of a few words: side by side in its row while they fit there (a segmented control), else its word in the row
+  // and a tap shows them all to choose from, the chosen one marked (0.32; before, a tap took the next).
   SettingsPage &choice(const char *label, std::vector<std::string> options, std::function<int()> read,
                        std::function<void(int)> write);
   // A row that does something on a tap; with `confirm` it asks once ("Tap again to ...") as Restart does. With `text`
@@ -254,7 +269,15 @@ class SettingsPage {
   SettingsPage &info(const char *label, std::function<std::string()> text);
   // A row that opens a card of this plugin (by its id in the manifest).
   SettingsPage &card(const char *label, const char *icon, const char *card);
+  // The rows after it in a card of their own, under `title` when the page has more than one card (0.32): the page's
+  // first rows need none. As Standby and Night stand apart on Tessera's own Standby & night. Without a title the card
+  // only stands apart (the actions under the facts).
+  SettingsPage &group(const char *title = nullptr);
   std::string title, icon;   // the page's title (the plugin's name when left empty) and its row's icon
+  // What the plugin's row says under its name in the list of plugins (0.32), read whenever that row is drawn: a few
+  // words of what is set ("Wake word on"). Without, the rule every page follows: a number, a time and a choice by their
+  // values, a switch by its name while it is on, in the order of the rows.
+  std::function<std::string()> summary;
   std::vector<Item> items;
 };
 
@@ -267,7 +290,9 @@ class SettingsPage {
 enum class Tone : uint8_t { NORMAL, ACCENT, BUSY, ALERT, GOOD };
 // How a picture fills its place (0.10): COVER fills the place and cuts away what is over (a poster in a poster's
 // frame), CONTAIN shows the whole picture within it, on the card's own colour (a logo, a map).
-enum class Fit : uint8_t { COVER, CONTAIN };
+// AUTO (0.33, a photo of the SD card alone; any other picture covers): it fills the place when it is about the place's
+// shape, neither a quarter wider nor taller, and shows whole when it is not, as Tessera's own photos on the screensaver.
+enum class Fit : uint8_t { COVER, CONTAIN, AUTO };
 
 // A card's own colour (0.26): the named colours a person can give any tile in the editor (theme::SWATCHES). Each is a
 // pastel in the light look and a deep shade of the same hue in the dark one, chosen so the screen's ink reads on it.
@@ -364,9 +389,16 @@ struct SaverType {
   SaverStep step;
   std::function<Saver *()> make;
 };
-// What wish() can change (0.14), the fields of Tessera's own controls (optimistic.h): the player's play and pause ("1"
-// playing, "0" not), its mute ("1", "0"), and an entity's on and off ("on", "off").
-enum class Wish : uint8_t { PLAYING, MUTED, ON_OFF };
+// What wish() can change (0.14, more in 0.31), each with the value it takes and where a tile's on_state has it:
+// PLAYING "1" playing or "0" (state), MUTED "1" or "0" (attributes.is_volume_muted), ON_OFF "on" or "off" (state); and
+// since 0.31 SHUFFLE "1" or "0" (attributes.shuffle), REPEAT "off", "all" or "one" (attributes.repeat), OPTION a select's
+// option (state), HVAC_MODE, FAN_MODE and SWING_MODE a thermostat's (state, attributes.fan_mode, .swing_mode),
+// HUMIDIFIER_MODE (attributes.mode), and three steps, which go out once the finger rested 700 ms: TEMPERATURE a
+// thermostat's or water heater's target (attributes.temperature), NUMBER a number's or input_number's (state), VOLUME a
+// player's in percent "0" to "100" (attributes.volume_level, which stays 0 to 1).
+enum class Wish : uint8_t {
+  PLAYING, MUTED, ON_OFF, SHUFFLE, REPEAT, VOLUME, OPTION, NUMBER, TEMPERATURE, HVAC_MODE, FAN_MODE, SWING_MODE, HUMIDIFIER_MODE
+};
 
 struct TileType {
   Plugin *plugin;
@@ -430,12 +462,6 @@ class Plugin {
   void set_identity(const char *id, const char *version) { id_ = id; version_ = version; }
   void set_text(const char *key, const char *text) { texts_.push_back({key, text}); }
   void set_memory(const char *tile, uint16_t bytes) { memory_.push_back({tile, bytes}); }
-  // A screensaver of the manifest's `moves: true` (0.14): it moves itself, and the host leaves it where it draws.
-  void set_moves(const char *saver) { moving_.push_back(saver); }
-  bool moves(const std::string &saver) const {
-    for (const char *id : moving_) if (saver == id) return true;
-    return false;
-  }
   // A screensaver of the manifest's `backdrop: true` (0.14): the screen shows the step's own picture under it.
   void set_backdrop(const char *saver) { backdrops_.push_back(saver); }
   bool backdrop(const std::string &saver) const {
@@ -456,7 +482,7 @@ class Plugin {
  private:
   std::vector<std::pair<const char *, const char *>> texts_;
   std::vector<std::pair<const char *, uint16_t>> memory_;
-  std::vector<const char *> moving_, tapping_, backdrops_;
+  std::vector<const char *> tapping_, backdrops_;
   const char *id_ = "", *version_ = "";
 };
 
@@ -518,9 +544,9 @@ struct Point {
   int x = -1, y = -1;
 };
 Point tap_point();
-// Where Tessera's slow circle against burn-in stands this minute (0.14): an offset of at most a millimetre, another every
-// minute of the day ({0, 0} without a clock). A screensaver of `moves: true` that moves only some of its parts uses it, as
-// a clock over a photo that fills the glass: the photo stays put, the clock walks the circle.
+// Always {0, 0}: a screensaver stands still, edge to edge (0.14 moved it along a slow circle of a millimetre every
+// minute; the screen no longer does, so a saver drawn against this offset stands still too). Kept so a plugin that
+// calls it still builds.
 Point drift(uint32_t epoch);
 // Ask the app something on this plugin's behalf: a Home Assistant command its manifest names under
 // permissions.ha_commands, such as {"ask": "call_service:calendar.get_events", "data": {"entity_id": "calendar.waste",
@@ -632,14 +658,43 @@ void restore_volume(const Plugin *plugin);
 // area_id) or the action has none. False when it was not sent: no object, a field name that is not a-z, 0-9 and _,
 // entity_id given twice, too many or too much (the log says which).
 bool action(const char *service, const std::string &entity, JsonVariantConst fields = JsonVariantConst());
-// A value a finger changed (0.14, docs/OPTIMISTIC.md): it shows at once on every tile and card of the entity and on the
-// screensaver (a saver's on_state gets it), the action goes out at once (taps while it is on its way fold into one), and
-// Home Assistant's reports, answers and silence square it: a refusal or no answer puts the old value back. Use it for
-// every control that changes what an entity shows (play and pause, mute, on and off), never a value of your own that you
-// write before the action. wish(entity, Wish::PLAYING, "0") pauses a player. False when it was not sent (no such field
-// for that domain, or the screen may not perform actions now). A step (volume up and down) has nothing to show and goes
-// as an action().
+// A value a finger changed (0.14, on tiles, cards and popups 0.31; docs/OPTIMISTIC.md): it shows at once and the action
+// goes out (taps while it is on its way fold into one, a step waits for the finger to rest). Every tile and card of the
+// entity shows it, the music screensaver does, and every plugin tile whose own entity or entity option it is gets an
+// on_state with the value in it, its open card and its popup too. Home Assistant's reports, answers and silence square
+// it: a refusal or no answer puts the old value back, with another on_state. So wish, and paint from on_state alone;
+// never write the value into a member first. The tile must hear the value: name the attribute in the manifest. Where no
+// tile on the screen knows the value, the action goes out alone and nothing shows until Home Assistant says so. A value
+// of a fetch is no entity's and cannot be wished; a lock's and an alarm's end state never shows ahead (no field for
+// them). False when it was not sent: no such field or value for that domain, or the app is not there.
 bool wish(const std::string &entity, Wish field, const std::string &value);
+
+// The SD card in the board's slot (0.33, docs/SD_CARD.md), for a plugin whose manifest needs the feature `sd_card`. Read
+// only: nothing a plugin asks here writes, deletes or formats. The card is brought up when the first plugin asks, so
+// ask only while you show something of it. FAT32 and exFAT, so a card as a camera, a phone or a computer leaves it.
+//
+//   tessera::sd::Folder folder_;                       // a member of the tile, card or saver
+//   folder_.open("/photos", {"jpg", "jpeg"}, true, [this](bool ok) { ... folder_.entries() ... });
+//   ui::set_picture(place_, tessera::sd::address("/photos/" + roomy::plain(folder_.entries()[0].name)));
+//
+// An answer comes on the screen's loop, once; a Folder or a File that is deleted takes its question along, so `this`
+// in its `done` is always there. A photo of the card is a picture as any other (ui::set_picture, on_picture): the screen
+// reads and decodes it beside the loop, at the place's own size, the right way up, without the app or the network. JPEG
+// alone, progressive ones too; the place keeps the photo it has until the next is ready, a few seconds for one of a phone.
+namespace sd {
+// What the slot holds now: NO_SLOT, EMPTY, STARTING, READY, UNREADABLE. Ask it in on_tick and open the folder once it is
+// READY; a card that was out and comes back is STARTING or EMPTY first, so open the folder again then.
+using Card = sd_files::State;
+inline Card card() { return sd_files::state(); }
+// A file or a folder: `name` from the folder that was asked for, `size` in bytes, `folder`.
+using Entry = sd_files::Entry;
+// What a folder holds, sorted by name, at most 2000 entries, without hidden files; `deep` with the folders below it.
+using Folder = sd_files::Folder;
+// A small file whole, at most 1 MB: read(path, done), then data() and size() (a 0 follows the last byte).
+using File = sd_files::File;
+// The address of a JPEG on the card for ui::set_picture: "/photos/a.jpg" is "sd:/photos/a.jpg".
+inline std::string address(const std::string &path) { return sd_files::address(path); }
+}  // namespace sd
 
 namespace ui {
 // Sizes: a physical size in millimetres of glass, or a size of the reference look in this board's pixels.
@@ -668,6 +723,13 @@ void set_tone(lv_obj_t *label, Tone tone, theme::Role normal);
 void set_fill(lv_obj_t *block, Tone tone, theme::Role normal);
 // The colour of a tone in this look (0.9), for a part ui::set_tone and set_fill do not reach (a line of a chart).
 lv_color_t tone_color(Tone tone, theme::Role normal);
+// A label that rolls (0.30): text wider than the label rolls by after a pause to read it, round and round, with soft
+// ends, as a tile's long name and a player's title do, and stands still when it fits. One line, in a label with a width
+// of its own (lv_obj_set_width; a label as wide as its text never rolls). Call it once, or with `on` as a setting says:
+// the same again costs nothing and a roll under way goes on, and false gives the label its dots back. A new text starts
+// from its first letter, so set the text only when it changes (ui::set_text does). On a glass of ink nothing rolls: the
+// text ends in dots. The ends fade into a plain ground (the card, a ui::block); over a picture they are cut clean.
+void marquee(lv_obj_t *label, bool on = true);
 // A rounded block (a line number's badge, a bar): no border, the radius of a key.
 lv_obj_t *block(lv_obj_t *parent, theme::Role fill);
 // The tile's card in a colour of its own (0.26): the whole card, its edge and its shade under a finger, in both looks,
@@ -690,6 +752,9 @@ std::string icon(uint32_t codepoint);
 // A part of a screensaver a finger may tap without waking the screen (0.14): its taps go to Saver::on_tap (and a hold to
 // on_hold), through the touch guard every key passes; a press gives the plugins their on_press. Every other part of a
 // saver lets the finger through to the glass, which wakes. A saver of the manifest's `taps: true` only; call it in show().
+// On a tile, a card and a popup (0.31) it makes the part a key: under a finger the key lights, and the tile around it does
+// not, as with the keys of Tessera's own tiles. Its tap comes in on_tap with tap_point(), as every tap does. Call it in
+// create() or open(), on a ui::block at least ui::mm(7) across.
 void takes_taps(lv_obj_t *part);
 // A label of several lines (0.10): wraps at its width and is cut with dots at its height, both the plugin's to set
 // (lv_obj_set_size); for a description, a sentence, a title that may take two lines. ui::set_text and the rest apply.
@@ -705,7 +770,8 @@ lv_obj_t *text(lv_obj_t *parent, Font font, theme::Role role = theme::INK);
 // /local/...), or (0.17) one of the core's own sources for a place of that entity: `cover:<entity>` what a media player
 // plays (through Home Assistant's own proxy for it, as the media card's cover), `camera:<entity>` a camera's or image
 // entity's still, `entity:<entity>` an entity's own picture (a person's); and `step:` the screensaver step's own picture
-// (docs/PICTURES.md "Sources"). The app fetches nothing else. The manifest's `pictures` of the tile says how many places
+// (docs/PICTURES.md "Sources"); and (0.33) `sd:/...` a JPEG of the SD card, which the screen reads itself (tessera::sd).
+// The app fetches nothing else. The manifest's `pictures` of the tile says how many places
 // it has at most.
 // A card (0.13) does the same in its room (CardContext::parent): its places, made in open(), come as one picture while it
 // is open, the way Tessera's own media card shows its cover, and leave the store when it closes. The manifest's

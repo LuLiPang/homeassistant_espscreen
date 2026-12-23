@@ -7,7 +7,6 @@
 // What it knows nothing of: the rules themselves, which are plain C++ without LVGL in media_card.h, media_library.h.
 // What proves it: tests/test_media_card.cpp, tests/test_media_card.py.
 #ifdef RUNTIME_TILES_PARTS
-#include "lvgl_private.h"  // a label's offset (lv_label_t), which a rolling line's soft edges follow
 namespace runtime_tiles {
 // ---- The media card (firmware 0.2.64+) ----
 // "Now playing" as a phone shows it: the album cover (app 0.2.77+ serves it, a Guition draws it; the CYD keeps the
@@ -127,41 +126,12 @@ inline lv_obj_t *media_picture_show(lv_obj_t *parent,lv_obj_t *existing,const me
   (void)parent;(void)r;(void)src;return existing;
 #endif
 }
-// Each round of a rolling text eases in and out (dev): it starts gently, is quickest in the middle and slows down to
-// stand still where it began, instead of LVGL's even pace that starts and stops with a jolt. LVGL makes the scroll's
-// animation anew whenever the text or the label's size changes, always even (lv_label.c takes only the delays from the
-// style's template, not the curve), so the curve is put on the running one each time the label is about to draw: the
-// moment a new one shows its first step. The circular scroll is the only animation LVGL runs on a label itself (from 0
-// to minus its width and a gap); anything else is left alone.
-inline void marquee_ease(lv_event_t *e){
-  auto *label=static_cast<lv_obj_t*>(lv_event_get_target(e));
-  lv_anim_t *a=lv_anim_get(label,nullptr);
-  if(a&&a->start_value==0&&a->end_value<0&&a->path_cb!=lv_anim_path_ease_in_out)a->path_cb=lv_anim_path_ease_in_out;
-}
-// A soft edge (dev, 11-29): a band in the colour of the ground a part stands on, solid at the edge and clear inwards,
-// drawn over the part so it fades out there instead of being cut. One gradient rectangle: no layer, no mask, no object.
-// `from_edge`: solid at the area's first side (left, or top), clear at its last.
-inline void soft_edge(lv_layer_t *layer,const lv_area_t &area,lv_color_t ground,lv_grad_dir_t dir,bool from_edge){
-  if(area.x2<area.x1||area.y2<area.y1)return;
-  lv_draw_rect_dsc_t d;lv_draw_rect_dsc_init(&d);d.bg_opa=LV_OPA_COVER;
-  d.bg_grad.dir=dir;d.bg_grad.stops_count=2;
-  d.bg_grad.stops[0].color=d.bg_grad.stops[1].color=ground;
-  d.bg_grad.stops[0].opa=from_edge?LV_OPA_COVER:LV_OPA_TRANSP;d.bg_grad.stops[0].frac=0;
-  d.bg_grad.stops[1].opa=from_edge?LV_OPA_TRANSP:LV_OPA_COVER;d.bg_grad.stops[1].frac=255;
-  lv_draw_rect(layer,&d,&area);
-}
-// The width of a soft edge: about 3 mm on every glass.
-inline int soft_edge_width(){return ui::px(ui::large()?24:16);}
 // The colour a part stands on: its own ground or the nearest one under it that covers (the card, pressed or not).
 inline lv_color_t ground_under(lv_obj_t *o){
   for(;o;o=lv_obj_get_parent(o))
     if(lv_obj_get_style_bg_opa(o,LV_PART_MAIN)>=LV_OPA_MAX)return lv_obj_get_style_bg_color(o,LV_PART_MAIN);
   return theme::color(theme::CARD);
 }
-// A rolling line ends softly at both sides (dev, 11-29), as a phone's does: while it stands still in its reading pause
-// only its end fades, where the words go on past the line; once it rolls its start fades too, the band growing in as
-// the words leave their place and going again as they come back to it, so no letter pops in or out. A line that fits
-// has no animation and so no band. The roll is LVGL's own: its offset is the label's, its round the animation's.
 // Whether a line stands on a picture of its own card: an album cover, a camera, a favourite with its words on it
 // (card_art). Asked of the card, never of colours: a band in a card's colour over a picture would be a pale smear where
 // there was a clean cut, so such a line keeps its cut. A picture in the icon's place lies beside the words, not under.
@@ -178,43 +148,23 @@ inline bool on_picture(lv_obj_t *label){
   });
   return on;
 }
+// The soft ends of a card's rolling line (rolling_line::edges): on the card's ground, a button's on its key's face (the
+// key draws it, under a card of no ground of its own), and a clean cut on its picture.
 inline void marquee_edges(lv_event_t *e){
-  auto *label=static_cast<lv_obj_t*>(lv_event_get_current_target(e));
-  CardScope look(label);
-  lv_anim_t *a=lv_anim_get(label,nullptr);
-  if(!a||a->start_value!=0||a->end_value>=0||!theme::shades()||on_picture(label))return;
-  const int band=soft_edge_width(),distance=-a->end_value,shift=std::clamp<int>(-reinterpret_cast<lv_label_t*>(label)->offset.x,0,distance);
-  lv_area_t r;lv_obj_get_coords(label,&r);
-  if(lv_area_get_width(&r)<3*band)return;
-  const lv_color_t ground=ground_under(lv_obj_get_parent(label));
-  auto *layer=lv_event_get_layer(e);
-  const int lead=std::min({shift,distance-shift,band});
-  if(lead>0)soft_edge(layer,{r.x1,r.y1,r.x1+lead-1,r.y2},ground,LV_GRAD_DIR_HOR,true);
-  soft_edge(layer,{r.x2-band+1,r.y1,r.x2,r.y2},ground,LV_GRAD_DIR_HOR,false);
+  rolling_line::edges(e,[](lv_obj_t *label,lv_color_t &ground){
+    if(on_picture(label))return false;
+    if(button_view::face_under(label,ground))return true;
+    ground=ground_under(lv_obj_get_parent(label));
+    return true;
+  });
 }
-// A media text that is wider than its line rolls by, round and round, and stands still when it fits (firmware 0.2.77+):
-// LVGL's own circular scroll, at its own pace, where the dots of LV_LABEL_LONG_DOT cut a long title short.
-inline void marquee(lv_obj_t *label,bool reading_pause=false,bool ready=true){
-  if(!label)return;
-  // A line that rolls is motion: on a still glass it is cut with dots.
-  if(!ready||screen_motion::still()){
-    lv_obj_remove_event_cb(label,marquee_edges);
-    if(lv_label_get_long_mode(label)!=LV_LABEL_LONG_DOT)lv_label_set_long_mode(label,LV_LABEL_LONG_DOT);
-    return;
-  }
-  if(lv_label_get_long_mode(label)==LV_LABEL_LONG_SCROLL_CIRCULAR)return;
-  if(reading_pause){
-    static const lv_anim_t timing=[](){lv_anim_t a;lv_anim_init(&a);lv_anim_set_delay(&a,1400);lv_anim_set_repeat_delay(&a,1800);lv_anim_set_repeat_count(&a,LV_ANIM_REPEAT_INFINITE);return a;}();
-    lv_obj_set_style_anim(label,&timing,0);
-    lv_obj_set_style_anim_duration(label,lv_anim_speed(ui::px(24)),0);
-  }
-  // Once per label: a label that rolled before already eases.
-  lv_obj_remove_event_cb(label,marquee_ease);
-  lv_obj_add_event_cb(label,marquee_ease,LV_EVENT_DRAW_MAIN_BEGIN,nullptr);
-  lv_obj_remove_event_cb(label,marquee_edges);
-  lv_obj_add_event_cb(label,marquee_edges,LV_EVENT_DRAW_POST,nullptr);
-  // LVGL cancels the old animation when long mode is assigned, even unchanged.
-  lv_label_set_long_mode(label,LV_LABEL_LONG_SCROLL_CIRCULAR);
+// A card's text that is wider than its line rolls by, round and round, and stands still when it fits (firmware 0.2.77+):
+// rolling_line::roll with the card's own ends (marquee_edges). `reading_pause` false: LVGL's own pace, as a player's
+// title has; `ready` false: dots for now (a picture still on its way).
+inline void marquee(lv_obj_t *label,bool reading_pause=false,bool ready=true,lv_event_cb_t edges=marquee_edges){
+  rolling_line::Roll how;
+  if(!reading_pause)how.at_glance();
+  rolling_line::roll(label,how.when(ready).ends(edges));
 }
 // The bar's fill and the elapsed time follow the track: once a second from tick(), without a redraw.
 inline void media_progress(const Tile &t,lv_obj_t *fill,lv_obj_t *elapsed,int bar_w){
@@ -276,7 +226,7 @@ struct MediaFace {
   uint32_t recheck=0;            // when a wait runs out and the face is worked out again (tick), 0 for none
   bool drawn=false;              // the card has shown a face since it opened
 };
-inline MediaFace media_face;
+SD_GLOBAL MediaFace media_face;
 constexpr uint32_t MEDIA_FACE_WAIT_MS=8000,MEDIA_FACE_HOLD_MS=3000;
 // The volume row's keys (firmware 0.39.0, GitHub #146), on the card and on a tile over the whole page, the keys the
 // screensaver has: volume down and up step the player (Home Assistant's volume_down and volume_up), every clean tap
@@ -290,7 +240,7 @@ inline bool media_hold_muted=false; // the hold muted: its own release is no ste
 // key itself, never of a slot handed to LVGL: kept pages swap whole Widgets).
 inline Tile *media_volume_tile(lv_obj_t *key,bool card){
   if(card)return detail_index<model.count?&model.tiles[detail_index]:nullptr;
-  for(auto &w:widgets)if(w.extra_mode=="media"&&key&&(w.parts[11]==key||w.parts[13]==key))return w.index<model.count?&model.tiles[w.index]:nullptr;
+  for(auto &w:widgets)if((w.extra_mode=="media"||w.extra_mode=="media_large")&&key&&(w.parts[11]==key||w.parts[13]==key))return w.index<model.count?&model.tiles[w.index]:nullptr;
   return nullptr;
 }
 // Muted or not shows at once on the card and the tiles (docs/OPTIMISTIC.md).
@@ -329,6 +279,19 @@ inline void media_volume_paint(lv_obj_t *slider,const Tile &t,const CardPart &){
   set_color(slider,LV_STYLE_BG_COLOR,theme::rgb(t.muted?media_soft(media_face.ground):media_ink()),LV_PART_INDICATOR);
   if(!lv_obj_has_state(slider,LV_STATE_PRESSED)&&lv_slider_get_value(slider)!=slider_value(t))lv_slider_set_value(slider,slider_value(t),LV_ANIM_OFF);
 }
+// Volume down and volume up, a tile's two kept across redraws (`minus`, `plus`; null: made anew).
+inline void media_volume_keys(lv_obj_t *parent,lv_obj_t *&minus,lv_obj_t *&plus,const media_card::Rect &minus_at,const media_card::Rect &plus_at,
+                              const Tile &t,bool step,bool card,const lv_font_t *font){
+  using namespace tile_controls;
+  const intptr_t tag=card?2:0;
+  const bool fresh_minus=!minus;
+  minus=media_key(parent,minus,minus_at,t.muted?glyph::MUTED:glyph::MINUS,font,false,false,step,media_volume_event,(void*)tag,LV_EVENT_CLICKED);
+  if(fresh_minus){
+    lv_obj_add_event_cb(minus,media_volume_event,LV_EVENT_PRESSED,(void*)tag);
+    lv_obj_add_event_cb(minus,media_volume_event,LV_EVENT_PRESSING,(void*)tag);
+  }
+  plus=media_key(parent,plus,plus_at,glyph::PLUS,font,false,false,step,media_volume_event,(void*)(tag|1),LV_EVENT_CLICKED);
+}
 // Volume down, the slider and volume up. `parts` keeps a tile's three across redraws (nullptr: the card makes them
 // anew); on the card (`card`) they stand on its colour, a tile keeps the keys' own colours.
 inline void media_volume_row(lv_obj_t *parent,lv_obj_t **parts,const media_card::Rect &minus,const media_card::Rect &volume,const media_card::Rect &plus,
@@ -336,16 +299,9 @@ inline void media_volume_row(lv_obj_t *parent,lv_obj_t **parts,const media_card:
   using namespace tile_controls;
   const uint32_t f=t.supported;auto can=[&](uint32_t bit){return usable&&(!f||(f&bit));};
   const bool step=can(feature::MEDIA_VOLUME_SET|feature::MEDIA_VOLUME_STEP)||(t.muted&&can(feature::MEDIA_VOLUME_MUTE));
-  const intptr_t tag=card?2:0;
-  lv_obj_t *made[3];
-  const bool fresh_minus=!parts||!parts[0];
-  made[0]=media_key(parent,parts?parts[0]:nullptr,minus,t.muted?glyph::MUTED:glyph::MINUS,font,false,false,step,media_volume_event,(void*)tag,LV_EVENT_CLICKED);
-  if(fresh_minus){
-    lv_obj_add_event_cb(made[0],media_volume_event,LV_EVENT_PRESSED,(void*)tag);
-    lv_obj_add_event_cb(made[0],media_volume_event,LV_EVENT_PRESSING,(void*)tag);
-  }
+  lv_obj_t *made[3]={parts?parts[0]:nullptr,nullptr,parts?parts[2]:nullptr};
+  media_volume_keys(parent,made[0],made[2],minus,plus,t,step,card,font);
   made[1]=media_slider(parent,parts?parts[1]:nullptr,volume,t,large,can(feature::MEDIA_VOLUME_SET),slider_user);
-  made[2]=media_key(parent,parts?parts[2]:nullptr,plus,glyph::PLUS,font,false,false,step,media_volume_event,(void*)(tag|1),LV_EVENT_CLICKED);
   if(card){
     media_dark_key(made[0],false,false,media_face.ground);media_dark_key(made[2],false,false,media_face.ground);
     set_color(made[1],LV_STYLE_BG_COLOR,theme::rgb(media_ink()),LV_PART_KNOB);
@@ -357,11 +313,11 @@ inline void media_volume_row(lv_obj_t *parent,lv_obj_t **parts,const media_card:
 // The bar then stands there until Home Assistant reports the player near it (media_card::Seek).
 // A cover is asked for once the app has read its colour (the corners are cut over it), or after MEDIA_GROUND_WAIT_MS
 // without it (an app from before): one download per track, not one for each colour.
-inline std::string media_ground_waited;
+SD_GLOBAL std::string media_ground_waited;
 inline uint32_t media_ground_since=0;
 constexpr uint32_t MEDIA_GROUND_WAIT_MS=2500;
-inline media_card::Seek media_seek;
-inline std::string media_seek_entity;
+SD_GLOBAL media_card::Seek media_seek;
+SD_GLOBAL std::string media_seek_entity;
 inline lv_obj_t *media_knob=nullptr;
 // The card's pill and library key (firmware 0.24.0+), for the render harness.
 inline lv_obj_t *media_pill_obj=nullptr,*media_library_key=nullptr,*media_input_key=nullptr;
@@ -422,11 +378,12 @@ inline void media_seek_event(lv_event_t *e){
 // The power key follows Home Assistant's dialog (computeMediaControls): turn off for a player that is on and can be
 // turned off, and for a player whose state is only assumed both keys, whatever it reports. An off player's turn on is
 // the big key in the middle of the card.
-inline void media_top_bar(const Tile &t,lv_obj_t *back,lv_obj_t *heading){
+inline void media_top_bar(const Tile &t,lv_obj_t *capsule,lv_obj_t *back,lv_obj_t *heading){
   using namespace tile_controls;
   const auto &x=t.extra();
   // The top bar's keys are faint white circles, the same on any colour of the card.
   const uint32_t g=media_face.ground;
+  detail_bar::hazy(capsule,media_ink());
   media_dark_key(back,false,false,g);
   set_color(heading,LV_STYLE_TEXT_COLOR,theme::rgb(media_ink()));
   auto cb=[](lv_event_t *e){detail_command((intptr_t)lv_event_get_user_data(e));};
@@ -494,7 +451,7 @@ inline bool media_at_rest(const Tile &t){
 // stands at nought with 0:00 at its ends.
 constexpr uint32_t MEDIA_LIVE_MS=1500;
 struct MediaLiveMark { std::string entity; uint32_t since=0; };
-inline std::array<MediaLiveMark,4> media_live_marks{};  // when each player began to play without a length
+SD_GLOBAL std::array<MediaLiveMark,4> media_live_marks;  // when each player began to play without a length
 inline bool media_live(const Tile &t){
   const bool stream=media_track(t)&&!t.extra().media_duration;
   MediaLiveMark *mark=nullptr,*spare=&media_live_marks[0];

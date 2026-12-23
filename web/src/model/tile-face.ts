@@ -6,11 +6,11 @@
 import { drawable, featuresOf } from "./catalogue";
 import { inlineControlKind, pageTarget } from "./layout";
 import { VACUUM_FACES } from "./vacuum-tile";
-import { availableControl, controlKeys, coverPrimary, hasCoverTilt, type ControlKey } from "./tall-controls";
+import { availableControl, controlKeys, coverPrimary, hasCoverTilt, isThermostat, type ControlKey } from "./tall-controls";
 import type { Live } from "./tile-text";
 import type { TileOptions } from "../types";
 
-export type FaceKind = "bedside" | "plugin-live" | "plugin" | "energy" | "text" | "todo" | "analog" | "dial" | "flip-wide" | "flip" | "digital" | "graph" | "meter"
+export type FaceKind = "button" | "bedside" | "plugin-live" | "plugin" | "energy" | "text" | "todo" | "analog" | "dial" | "flip-wide" | "flip" | "digital" | "graph" | "meter"
   | "favorite" | "camera" | "watch" | "full" | "big-key" | "vacuum" | "tall" | "wide" | "standard";
 
 export type FaceInput = {
@@ -51,7 +51,7 @@ export type Face = {
   full: boolean;
   wide: boolean;
   tall: boolean;
-  /** A thermostat: a climate, or a humidifier drawn with its parts in percent (firmware 0.42.0+). */
+  /** Drawn with a thermostat's parts (isThermostat): a climate, a water heater, or a humidifier in percent. */
   thermostat: boolean;
   /** A thermostat's modes under its -/+ on a card of two rows or more. */
   climateModes: boolean;
@@ -62,7 +62,7 @@ export type Face = {
   coverRow: boolean;
   /** The primary control a cover card lays out beside its slats ('position', 'buttons' or ''). */
   coverPrimary: string;
-  /** A tall card that only opens something: the settings, or a page. */
+  /** A tall card that only opens something: the settings, a call, or a page (runtime_tiles render_tall). */
   tallAction: boolean;
   /** A tall card that only switches: one centred stack. */
   tallStack: boolean;
@@ -90,9 +90,17 @@ const NOT_KEYS = ["toggle", "setpoint", "volume", "run", "stepper", "slider", "b
 // stand where the cards above and below have theirs; keys, a switch and a run key keep their own size.
 const FILLS_CELL = ["brightness", "speed", "position", "slider", "volume", "setpoint", "mode"];
 const CLOCK_FACES = ["dial", "flip", "digital"];
+// The clock library's faces (firmware 0.60.0+) in the drawn mockup: the screen's preview draws them themselves; the
+// mockup shows the nearest of the old faces, the ones with hands as the dial and the rest as the digital clock.
+const LIBRARY_HANDS = ["fan", "onedot", "pride"], LIBRARY_DIGITS = ["stack", "corner", "ring", "sun", "words", "lcd", "wander"];
 
-/** The display a card shows: a settings card stays a plain card, as the screen draws it. */
-export const displayOf = (entity: string, options?: TileOptions) => (entity === "screen.settings" ? "standard" : String(options?.display || "standard"));
+/** The display a card shows: a settings card stays a plain card, and a clock without a face chosen is the digital one
+ * (clock_tile_lvgl.h render_clock), as the screen draws them. */
+export const displayOf = (entity: string, options?: TileOptions) => {
+  if (entity === "screen.settings") return "standard";
+  const chosen = String(options?.display || "standard");
+  return entity === "screen.clock" && chosen === "standard" ? "digital" : chosen;
+};
 
 /** The control set the screen draws for this entity on this card (catalogue drawable): an older screen gets a thermostat
  * with only a range without its -/+, one without a temperature to set never has them; a card one row high draws the
@@ -116,7 +124,7 @@ export function tileFace(input: FaceInput): Face {
   const domain = entity.split(".")[0], display = displayOf(entity, options);
   const state = live?.state || "", a = live?.a || {};
   const wide = input.wide && !full;
-  const thermostat = domain === "climate" || domain === "humidifier";
+  const thermostat = isThermostat(domain);
   const climateModes = thermostat && chosen === "setpoint_mode" && shape.rows > 1;
   const coverExtended = domain === "cover" && hasCoverTilt(chosen) && shape.rows > 1;
   const coverRow = domain === "cover" && !full && shape.rows === 1 && options?.inline !== "slider" && ["standard", "cover"].includes(display)
@@ -129,7 +137,7 @@ export function tileFace(input: FaceInput): Face {
     && controls === "presets" && availableControl(domain, "presets", state, a, true, Array.isArray(options?.presets) && options!.presets.length > 0) === "presets";
   const tall = (shape.rows > 1 && (!full || coverExtended || climateModes) && ["standard", "cover"].includes(display)) || presetCell;
   const goesTo = pageTarget(entity);
-  const tallAction = tall && (entity === "screen.settings" || Boolean(goesTo));
+  const tallAction = tall && (["screen.settings", "screen.call"].includes(entity) || Boolean(goesTo));
   const tallControls = availableControl(domain, options?.inline === "slider" ? inlineControlKind(domain) : controls, state, a, input.rangeReady,
     Array.isArray(options?.presets) && options!.presets.length > 0);
   const tallStack = tall && tallControls === "toggle";
@@ -151,6 +159,8 @@ export function tileFace(input: FaceInput): Face {
 function faceKind(input: FaceInput, face: Omit<Face, "kind">): FaceKind {
   const { entity, shape } = input, { domain, display } = face;
   if (entity === "screen.nightstand") return "bedside";
+  // A button (docs/BUTTON.md): the card is its key, at every size.
+  if (entity === "screen.button") return "button";
   if (input.plugin) return input.pluginRow ? "plugin-live" : "plugin";
   if (entity === "screen.energy") return "energy";
   // The template tile (docs/TEXT_TILE.md): the rows Home Assistant rendered, over the whole card at every size.
@@ -158,6 +168,8 @@ function faceKind(input: FaceInput, face: Omit<Face, "kind">): FaceKind {
   // The to-do card (docs/TODO.md) on a board that draws it: the list, at every size. Any other board draws the count.
   if (domain === "todo" && input.todoLists !== false) return "todo";
   if (display === "analog") return "analog";
+  if (entity === "screen.clock" && LIBRARY_HANDS.includes(display)) return "dial";
+  if (entity === "screen.clock" && LIBRARY_DIGITS.includes(display)) return "digital";
   if (domain === "screen" && CLOCK_FACES.includes(display)) {
     // The flip clock on a card two columns wide and two rows tall, or a whole page (firmware 0.17.0): the blocks share
     // the width and the day and AM or PM stand on one line under them.

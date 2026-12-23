@@ -21,6 +21,7 @@ import build_logs
 import build_memory
 import build_server
 import chip_revision
+import store_policy
 from core import BOARD_KEYS, REF, REPO, SHAPES, channel, hotspot_name, inks_at_first, installation_yaml, old_hotspot_name, our_ref, ref
 from i18n import t
 
@@ -37,6 +38,26 @@ BUILD_ENV_NAMES = frozenset({'PATH', 'HOME', 'LANG', 'LANGUAGE', 'TZ', 'TMPDIR',
 BUILD_ENV_PREFIXES = ('ESPHOME_', 'ESP_IDF_', 'IDF_', 'PLATFORMIO_', 'CCACHE_', 'CMAKE_', 'NINJA_', 'PIP_', 'PYTHON', 'XDG_',
                       'LC_', 'GIT_', 'SSL_', 'ESP_SCREENS_')
 BUILD_ENV_NEVER = ('TOKEN', 'SECRET', 'PASSWORD', 'PASSWD', 'CREDENTIAL')
+
+
+# ESP-IDF's own Python packages at one version each (screen_manager/idf/, docs/RELEASING.md, "Libraries a screen builds
+# with"). ESPHome makes ESP-IDF's Python environment at a machine's first build under a list of constraints it downloads,
+# Espressif's by default, which Espressif changes. It downloads this one instead, as an asset of a GitHub release: the
+# app's own release first, then the latest. Not from raw.githubusercontent.com: it sends a text file gzipped with the
+# Content-Length of the gzipped bytes, and ESPHome 2026.11 holds the unpacked file against that length ("size mismatch:
+# expected 1277, got 2386", GitHub #543), so every first build failed. A release asset comes as it is, with its own
+# length. tools/release.py publish puts the lists of screen_manager/idf/ on every release. ESPHome puts the ESP-IDF's
+# major.minor in {VERSION}; an ESP-IDF without a list stops the first build at "Downloading constraints file", which is
+# what a step of ESPHome to another ESP-IDF should meet: a list made for it.
+IDF_CONSTRAINTS = 'espidf.constraints.v{VERSION}.txt'
+
+
+def idf_constraints():
+    """ESP_IDF_CONSTRAINTS_MIRRORS for ESPHome: the frozen list on this app's own release, then on the latest release
+    (the dev app and a build before its release is published have only that one); semicolons between."""
+    own = ref()
+    releases = ([f'download/{own}'] if our_ref(own) and own.startswith('screens-v') else []) + ['latest/download']
+    return ';'.join(f'{REPO}/releases/{where}/{IDF_CONSTRAINTS}' for where in releases)
 
 
 def build_environment(environ):
@@ -513,6 +534,8 @@ class Firmware:
         tag for the stable app, dev for the dev channel. A build Home Assistant's firmware update or ESPHome Device
         Builder starts then makes the firmware this app knows too. An app with no channel changes nothing. The names
         of the profiles that changed. A missing Override YAML is written again first, for the same builds (start)."""
+        if store_policy.automatic_firmware_held():
+            return []
         for entry in self.profiles():
             try:
                 self.restore_override(entry['file'])
@@ -748,6 +771,7 @@ class Firmware:
         purpose: Home Assistant removes the entities a device stops offering, so the bridge must not talk to it. The
         screen is simply away for the minute this takes. A profile that keeps one of those blocks somewhere else (an
         include) cannot be bridged, and says so."""
+        store_policy.require_firmware_policy()
         profile = self.profile(name)
         if profile.name.endswith(self.BRIDGE_SUFFIX) or not self.wide_slots(profile.name):
             raise ValueError(t('addon.errors.firmware.choose_profile'))
@@ -1140,7 +1164,7 @@ packages:
                     LOG.warning('Could not write the chip revision into %s (%s)', profile.name, error)
         # What the app's channel builds from (core.ref): the stable app's own release tag, dev for an app added from the
         # `#dev` URL. An app with no channel (a local copy, a fork) leaves it as it is.
-        if managed and channel():
+        if managed and channel() and not store_policy.automatic_firmware_held():
             try:
                 self.set_branch(profile.name, ref())
             except (OSError, ValueError, yaml.YAMLError) as error:
@@ -1218,8 +1242,12 @@ packages:
         The ccache options let a compile cache GitHub made answer here (build_cache, app 0.4.49).
 
         Of the container's own environment only what the build tools read goes in (build_environment): ESPHome runs a
-        plugin's Python during the build, and the app's token for Home Assistant is not its to have."""
+        plugin's Python during the build, and the app's token for Home Assistant is not its to have.
+
+        ESP-IDF's own Python packages come from this repository's frozen list (idf_constraints), not from Espressif's,
+        which moves; a list the owner set in the add-on's environment stands."""
         return {**build_environment(os.environ), 'ESPHOME_BUILD_PATH': str(self.data / 'build' / profile.stem),
+                'ESP_IDF_CONSTRAINTS_MIRRORS': os.environ.get('ESP_IDF_CONSTRAINTS_MIRRORS') or idf_constraints(),
                 'ESPHOME_DATA_DIR': str(self.data / 'esphome'), 'ESPHOME_ESP_IDF_PREFIX': str(self.data / 'idf'),
                 'CCACHE_MAXSIZE': os.environ.get('CCACHE_MAXSIZE', self.CCACHE_SIZE),
                 **{key: os.environ.get(key, value) for key, value in build_cache.CCACHE_ENV.items()},

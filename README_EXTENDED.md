@@ -5,7 +5,7 @@
 >
 > I have a day job that pays the bills, and it comes first. Tessera keeps getting bigger, and I simply don't have the time it needs. To keep it alive, I need funding: so I can give it the time it deserves, or hire someone to help. Help now with a donation, or mail me an offer or an idea.
 >
-> **[Donate now](https://buymeacoffee.com/f5j9jnkmhpv)** · **[Mail an offer or idea](mailto:maxgramser@gmail.com?subject=Funding%20for%20Tessera%3A%20an%20offer%20or%20an%20idea)**
+> **[Sponsor on GitHub](https://github.com/sponsors/MaxGramser)** · **[Buy me a coffee](https://buymeacoffee.com/f5j9jnkmhpv)** · **[Mail an offer or idea](mailto:maxgramser@gmail.com?subject=Funding%20for%20Tessera%3A%20an%20offer%20or%20an%20idea)**
 >
 > Max, maker of Tessera
 
@@ -32,7 +32,7 @@ on the screen itself, and how updates work.
   24 pages on an ESP32-S3 board, 256 on 16 pages on the larger ESP32-P4 boards, firmware 0.34.0+), as many as the screen's memory
   holds; the editor shows how full it is ([TILE_MEMORY.md](docs/TILE_MEMORY.md)): six cells a page on a CYD, a 4-inch Guition or the
   [experimental Waveshare 4B](docs/WAVESHARE4B.md), the [experimental Waveshare 4 V4.0](docs/WAVESHARE4V4.md), the [SenseCAP Indicator](docs/SENSECAP_INDICATOR.md) and the [experimental Waveshare P4](docs/WAVESHAREP4.md) (48 tiles), nine on the
-  [M5Stack Tab5](docs/TAB5.md), the Waveshare 4.3-inch, the [experimental Waveshare 4.3C](docs/WAVESHARE43C.md), the [Waveshare 5-inch](docs/WAVESHARE5.md), the [experimental Guition 4.3-inch](docs/JC4880P443.md) and the [experimental Guition 5-inch](docs/JC8048W550.md), twenty-five on the 10.1-inch Guition, the [experimental CrowPanel 10.1-inch](docs/CROWPANEL101.md) and the [experimental Waveshare 10.1-inch, with either chip revision](docs/WAVESHARE101.md), sixteen on the
+  [M5Stack Tab5](docs/TAB5.md), the Waveshare 4.3-inch, the [experimental Waveshare 4.3C](docs/WAVESHARE43C.md), the [Waveshare 5-inch](docs/WAVESHARE5.md), the [Guition 4.3-inch](docs/JC4880P443.md) and the [experimental Guition 5-inch](docs/JC8048W550.md), twenty-five on the 10.1-inch Guition, the [experimental CrowPanel 10.1-inch](docs/CROWPANEL101.md) and the [experimental Waveshare 10.1-inch, with either chip revision](docs/WAVESHARE101.md), sixteen on the
   [experimental Waveshare 7-inch](docs/WAVESHARE7.md), the [experimental Waveshare 7B](docs/WAVESHARE7B.md), the [experimental Waveshare P4 7B](docs/WAVESHAREP47B.md), the [experimental Waveshare P4 7-inch](docs/WAVESHAREP47.md) and the [experimental Sunton 7-inch](docs/SUNTON8048S070.md), and four on the [Waveshare 3.5-inch](docs/WAVESHARE35.md), the [experimental Freenove 4-inch](docs/FREENOVEFNK0104S.md) and the [experimental WT32-SC01 Plus](docs/WT32SC01PLUS.md) (32), lying down, where each starts (the Grid button gives
   a screen another, below). A page need not be full: every screen has eight pages from firmware 0.18.0, where
   a bigger grid had fewer before (three on the 10.1-inch Guition, then five by four). Firmware 0.2.62+; twenty tiles before.
@@ -91,7 +91,7 @@ on the screen itself, and how updates work.
   small panel with just those sliders; touching anywhere beside the panel closes
   it. A group with more lamps than fit on the glass is paged, the same way as the
   tile pages.
-- **More cards:** climate, humidifiers and dehumidifiers, vacuum, fan, cover, media player, sensors,
+- **More cards:** climate, water heaters, humidifiers and dehumidifiers, vacuum, fan, cover, media player, sensors,
   select/input_select, number/input_number, switches, scenes, scripts, and
   buttons.
 - **Special cards (firmware 0.2.14+):** a **clock** (digital or analog)
@@ -219,6 +219,10 @@ on the screen itself, and how updates work.
   Guition shows fan and swing right away on a card of their own, the CYD behind ···.
   A thermostat tile of two rows (firmware 0.3.3) has a − / + stepper and a mode bar with heat and
   cool first; a tap on its circle turns it on or off.
+- **Water heaters** (firmware 0.72.0), such as a boiler on an ESPHome relay and temperature sensor: the thermostat's tile
+  and card. The tile says its mode, the temperature it is set to and the water's ("Eco · 55° · Now 48.5°"); the card has the
+  temperature between − / +, the power key, its modes with Home Assistant's icons and colours, and Away mode where it has
+  one. A double-width tile takes − / + or the mode keys, a larger one both.
 - **Humidifiers and dehumidifiers** (firmware 0.42.0), such as a dehumidifier on a smart plug with Home
   Assistant's Generic hygrostat: the thermostat's tile and card in percent. The tile says what it is doing and
   the humidity now ("Drying · 68%"); the card has the target humidity in Home Assistant's ring between − / +

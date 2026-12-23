@@ -31,6 +31,7 @@ import yaml
 import build_cache
 import ha_notice
 import core
+import store_policy
 import entity_settings
 import feedback
 import page_delivery
@@ -1527,6 +1528,8 @@ class Plugins:
         Assistant): it is built once more, by itself (`resumed`), since its plugins file already holds it. Only a build
         that was started again and lost again, or a screen without an address long after the start, counts as failed,
         so the editor offers to build again instead of waiting for ever."""
+        if store_policy.automatic_firmware_held():
+            return
         running = self.running()
         line = getattr(self.manager, 'build_queue', None)
         for inbox, records in self.store.everywhere().items():
@@ -1551,6 +1554,8 @@ class Plugins:
         """Build a screen once more for the plugins a restart of the app cut off. Its plugins file holds them already; the
         build is the one the person asked for, and ends as any plugin build does (_built), back to what worked when it
         fails. A screen without an address waits until it has one, or fails once RESUME_WAIT has passed."""
+        if store_policy.automatic_firmware_held():
+            return
         screen = self.manager.screen(inbox)
         profile, host = self.manager.updates.resolve(screen) if screen else (None, None)
         if not profile or not host:
@@ -1566,6 +1571,8 @@ class Plugins:
     def _after_offline(self, inbox, records):
         """A build that was good but found no screen to take it (kind 'offline') goes once more by itself as soon as the
         screen is back: the editor says it waits for the screen, not that it failed. Once only (`waited`)."""
+        if store_policy.automatic_firmware_held():
+            return
         back = []
         for record in records:
             failure = record.get('failed_update') if record.get('state', 'active') == 'active' else record
@@ -1657,6 +1664,8 @@ class Plugins:
         """After a start: what a restart cut off is built once more as soon as its screen has an address (settle), also
         while nobody opens the editor; from then on, every SETTLE_EVERY seconds, a screen that came back gets what
         waited for it."""
+        if store_policy.automatic_firmware_held():
+            return
         while time.time() - self.started_at <= self.RESUME_WAIT + 60:
             await asyncio.sleep(30)
             try:

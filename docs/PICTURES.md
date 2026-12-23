@@ -43,6 +43,7 @@ A source is a short text. The kinds:
 | `library:<entity>/<page>` | a page of a player's library, its covers in one picture | the library of that player on this screen |
 | `photos:` | the photo the screensaver's photos step shows now | the screensaver |
 | `step:` | the screensaver step's own picture (the cover of the music step, the photo of the photos step) | a screensaver face of that step (a plugin's `backdrop` or place) |
+| `sd:/...` | a JPEG on the SD card in the screen: read and decoded by the screen itself, never asked of the app (docs/SD_CARD.md) | a place of a plugin, on a board with a slot |
 | `https://...` | a picture on the internet | a plugin whose manifest names that host under `permissions.network` |
 | `/api/image/serve/...`, `/api/image_proxy/...`, `/local/...` | a picture Home Assistant serves | a plugin tile or card of an entity |
 
@@ -79,7 +80,9 @@ JSON in `q`. A camera tile set to Live on an ESP32-P4, as the firmware writes it
   (`plugin:<plugin>.<tile|card|saver>`), for a plugin's owner. `for`: the entity a tile, a map, a plugin's card or step
   shows. The app reads them first (`picture_question.owner_of`) and answers no question without a known owner.
 - `src`: one source per place, or one source for every place.
-- `box`: the picture's size in pixels. `at`: each place in it, `[x, y, w, h, radius, shade]` (shade 0 or 170: the
+- `box`: the picture's size in pixels. `at`: each place in it, `[x, y, w, h, radius, shade]` (shade 0, 1 or 170; 1 is dark at
+  the head and the foot alone, under the words of a large cover tile, asked only of an app whose hello says
+  `words_shade`; 170: the
   dark band under words). One place covering the box is the common case.
 - `fit`, and where a place asks for more, `fx`: per place, `cover` (filled, cut to the place) or `contain` (whole, on
   the ground), and effects: `turn` (`left`, `right`), `mirror`, `dim` (a screensaver's darkening), `move` (a photo cut
@@ -123,7 +126,7 @@ In `screen_manager/app/`:
 | `camera_source.py` | a camera live: one source per camera for every screen that watches it (Home Assistant's WebRTC, else snapshots), its stills first and its sound |
 | `live_pictures.py` | a live camera's frame as the screen takes it: sized for the rectangle it asked for, its own JPEG untouched where the decoder takes it, made once per frame and room |
 | `live_stream.py` | how a live camera travels: its links, the stream on the camera port, the tiles' cameras a full view keeps running, a Live tile's pace |
-| `server.py` (`HomeAssistant.picture_bytes`, `picture_address`) | one way to read a picture from Home Assistant or the internet: a byte limit per kind, Home Assistant's token only to Home Assistant, no redirects, nothing from an address in the house unless Home Assistant serves it |
+| `server.py` (`HomeAssistant.picture_bytes`, `picture_address`) | one way to read a picture from Home Assistant or the internet: a byte limit per kind, Home Assistant's token only to Home Assistant, which never follows a redirect, a public picture asked for with the app's User-Agent and following a redirect only to another public address, three at most (GitHub #552), nothing from an address in the house unless Home Assistant serves it |
 
 A camera has one source in the app for both routes: while a stream of it runs for a screen, a still of it (a tile, an
 alert, the screensaver) is that stream's newest frame, not another snapshot from Home Assistant.

@@ -7,6 +7,7 @@ import { computed, effectScope, onScopeDispose, ref, shallowRef } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import { t } from "../i18n";
 import { LIBRARY_VIEWS, type LibraryView } from "../model/library";
+import type { StoragePart } from "../model/storage";
 import { whenBarFontsLoad } from "../model/topbar";
 import { flagSerializer, usePreference } from "../composables/usePreference";
 import { showText } from "../composables/useConfirm";
@@ -95,7 +96,7 @@ export const useUiStore = defineStore("ui", () => {
   }
 
   // ---- What is open: the open screen's tab, its menu, the search, and on a phone its sheets ----
-  const tab = ref<"layout" | "settings" | "plugins">("layout");
+  const tab = ref<"layout" | "settings" | "plugins" | "storage">("layout");
   const menuOpen = ref(false);
   const palette = ref(false);
   const addSheet = ref(false);
@@ -115,6 +116,12 @@ export const useUiStore = defineStore("ui", () => {
   const phone = computed(() => narrowPhone.value && !fullEditor.value);
   // The sidebar of a phone, a sheet from the left (App.vue): open until a screen or a page is chosen in it.
   const sideOpen = ref(false);
+  // The welcome tour (components/WelcomeTour.vue, docs/PAGES.md "The welcome"): it opens by itself once in a browser that
+  // never showed it (App.vue, as soon as the add-on has answered), and again from the sidebar's Ideas and the palette.
+  // Seen as soon as it opens, so a reload in the middle of it does not start it again.
+  const welcomeOpen = ref(false);
+  const welcomeSeen = usePreference("esp-screens.welcome-seen", false, { serializer: flagSerializer });
+  function openWelcome() { welcomeOpen.value = true; welcomeSeen.value = true; sideOpen.value = false; }
   function setFullEditor(on: boolean) {
     fullEditor.value = on;
     addSheet.value = false; pagesSheet.value = false; menuOpen.value = false;
@@ -148,7 +155,8 @@ export const useUiStore = defineStore("ui", () => {
     if (typeof view !== "object" || !("name" in view) || view.name !== "screen") return view;
     const here = current.value;
     const part = here.name === "screen" && view.params?.id === here.params.id ? here.query.settings : undefined;
-    const query = { ...(chatOpen.value ? { chat: "layoutbot" } : {}), ...(typeof part === "string" ? { settings: part } : {}) };
+    const stored = here.name === "screen" && view.params?.id === here.params.id ? here.query.storage : undefined;
+    const query = { ...(chatOpen.value ? { chat: "layoutbot" } : {}), ...(typeof part === "string" ? { settings: part } : {}), ...(typeof stored === "string" ? { storage: stored } : {}) };
     return Object.keys(query).length ? { ...view, query } : view;
   }
   function openChat(open: boolean) {
@@ -187,6 +195,19 @@ export const useUiStore = defineStore("ui", () => {
     if (here.name !== "screen" || part === screenSettingsPart.value) return Promise.resolve();
     const { settings: _, ...query } = here.query;
     const to = { name: "screen", params: here.params, query: part ? { ...query, settings: part } : query };
+    return replace ? router.replace(to) : router.push(to);
+  }
+  // The part of the open screen's Storage tab (`?storage=<part>`, docs/STORAGE.md): its photos, the person's own files or
+  // the folder of a plugin (`plugin-<id>`); null for the list of them.
+  const storagePart = computed<StoragePart | null>(() => {
+    const part = current.value.name === "screen" ? current.value.query.storage : undefined;
+    return typeof part === "string" && /^(photos|files|plugin-[a-z][a-z0-9_]*)$/.test(part) ? (part as StoragePart) : null;
+  });
+  function openStorage(part: StoragePart | null, { replace = false } = {}) {
+    const here = current.value;
+    if (here.name !== "screen" || part === storagePart.value) return Promise.resolve();
+    const { storage: _, ...query } = here.query;
+    const to = { name: "screen", params: here.params, query: part ? { ...query, storage: part } : query };
     return replace ? router.replace(to) : router.push(to);
   }
   // The screen whose troubleshooting report is open (#/screens/<id>/report, components/ReportPanel.vue).
@@ -241,9 +262,9 @@ export const useUiStore = defineStore("ui", () => {
 
   return {
     notice, toast, dismissToast, copyText, openIntegrations,
-    tab, menuOpen, palette, addSheet, pagesSheet, previewOpen, pageWizardOpen, autoLayoutOpen,
+    tab, menuOpen, palette, addSheet, pagesSheet, previewOpen, pageWizardOpen, autoLayoutOpen, welcomeOpen, welcomeSeen, openWelcome,
     narrowPhone, fullEditor, phone, setFullEditor, sideOpen,
-    route, go, setMainView, chatOpen, openChat, settingsPart, openSettings, screenSettingsPart, openScreenSettings, overrideProfile, openOverride, reportScreen, openReport, iconsScreen, openIcons, eventsKind, openEvents,
+    route, go, setMainView, chatOpen, openChat, settingsPart, openSettings, screenSettingsPart, openScreenSettings, storagePart, openStorage, overrideProfile, openOverride, reportScreen, openReport, iconsScreen, openIcons, eventsKind, openEvents,
     libraryOpen, libraryView, filter, search, room, hidePlaced, growTip, growTips, lookTip, lookTips,
     now, fontsVersion, start,
   };

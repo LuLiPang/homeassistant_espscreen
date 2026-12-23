@@ -11,6 +11,13 @@ namespace runtime_tiles {
 // `closed`: the slider holds the closed share (every position slider, standing or lying, and a tile's strip), else the tilt.
 inline void travel_look(lv_obj_t *slider, const Tile &t, bool tilt, bool closed) {
   if (!slider) return;
+  // A cover's position on a lit glass has a drawing of its own, which shows the way too (cover_view_lvgl.h).
+  if (!tilt) {
+    cover_view::bar(slider, t);
+    if (t.domain() == "cover" && cover_view::able()) return;
+  }
+  // A cover's position fills by how far it is closed and counts how far it is open.
+  still_glass::counts_down(slider, closed && t.domain() == "cover");
   const bool on = t.travelling() && t.travel.tilt == tilt;
   auto raw = [&](float v) { return (int) std::lround(std::clamp(closed ? 100.0f - v : v, 0.0f, 100.0f) * 10); };
   const float from = t.travel.real, to = t.travel.to;
@@ -92,6 +99,12 @@ inline void colour_close();
 #include "module_vacuum_card.h"
 namespace runtime_tiles {
 #endif
+#ifdef SD_MOD_ENERGY_HISTORY
+// The energy history's full screen (module_energy_history.cpp, a compilation unit of its own).
+}  // namespace runtime_tiles
+#include "module_energy_history.h"
+namespace runtime_tiles {
+#endif
 inline void hide_detail(){
   // A card that goes gives the whole glass back to the page, also when it goes by itself (Back to page 1): on a glass
   // of ink one whole print. Asked only when a card stands, since this runs on every way a card could close.
@@ -126,12 +139,15 @@ inline int slider_value(const Tile &t){
   if(d=="humidifier"&&std::isfinite(t.target)&&t.maximum>t.minimum)value=(t.target-t.minimum)/(t.maximum-t.minimum);
   return std::clamp((int)std::lround(value*1000),0,1000);
 }
-inline lv_obj_t *captured_slider=nullptr;
 inline bool slider_changed=false;
 inline int slider_held=0;
 inline void slider_event(lv_event_t *e);
 inline void commit_slider(unsigned i,int raw,bool tilt=false){
-  if(i>=model.count || !fresh())return;auto &t=model.tiles[i];if(!t.available() || t.waiting(esphome::millis()))return;
+  if(i>=model.count || !fresh())return;auto &t=model.tiles[i];if(!t.available())return;
+  // A slider says where to, never a step from where Home Assistant was: a second value while the first is on its way
+  // goes out too and the last one holds, as Home Assistant's own slider. Dropped until the first was confirmed, the
+  // fast taps on a level's keys were lost (a reTerminal Sticky, 2026-12-03). A cover keeps its travel's own rules.
+  if(t.domain()=="cover" && t.waiting(esphome::millis()))return;
   float value=std::clamp(raw,0,1000)/1000.0f;auto d=t.domain();
   if(d=="cover"){
     if(tilt&&!tile_controls::cover_tilt_selected(t))return;
@@ -187,6 +203,10 @@ inline void ghost_end(lv_obj_t *slider){
 }
 inline void slider_event(lv_event_t *e){
   auto *slider=lv_event_get_target_obj(e);auto code=lv_event_get_code(e);
+  // A cover's bar counts along the way the cover closes, not from the left: before anything below reads its value.
+  if(cover_view::of(slider)&&(code==LV_EVENT_PRESSED||code==LV_EVENT_PRESSING||code==LV_EVENT_VALUE_CHANGED||code==LV_EVENT_RELEASED||code==LV_EVENT_PRESS_LOST))
+    cover_view::bar_finger(slider,code==LV_EVENT_PRESS_LOST||code==LV_EVENT_PRESSED||(slider_press_beside&&!slider_press_moved)?cover_view::Touch::LEAVES:
+                                  code==LV_EVENT_RELEASED?cover_view::Touch::DROPS:cover_view::Touch::HOLDS);
   if(code==LV_EVENT_PRESSED){captured_slider=slider;slider_changed=false;slider_press_moved=false;slider_press_beside=false;slider_press_held=false;
     slider_press_value=lv_slider_get_value(slider);
     if(auto *indev=lv_indev_active()){lv_indev_get_point(indev,&slider_press);lv_area_t a;lv_obj_get_coords(slider,&a);slider_press_beside=slider_press.x<a.x1 || slider_press.x>a.x2 || slider_press.y<a.y1 || slider_press.y>a.y2;}
@@ -244,6 +264,8 @@ inline void slider_event(lv_event_t *e){
       for(const auto &w:widgets)if(w.control_slider==slider&&!tile_controls::panel_available(model.tiles[index]))return;
     if(changed && screen_input::touch_guard.accept_slider(esphome::millis(),200+index))
       commit_slider(index,lv_slider_get_value(slider),tilt);
+    // A cover's handle waits where it was let go until its tile says what came of it, also when nothing went out.
+    if(cover_view::of(slider))refresh_tile(index,redraw_log::TileWhy::finger);
   }
 }
 inline void show_detail(unsigned index);
@@ -262,6 +284,15 @@ inline void choose(Tile &t,Choice &row,const std::string &value){
   auto a=tile_controls::choice_action(t,row.kind,value);if(!a.valid())return;
   wish(t,optimistic::Field::VACUUM_ROW,value,a.service,a.key,a.value,row.kind=='s'?t.entity:row.entity,std::string(1,row.kind));
 }
+// A choice of a thermostat's row, from a segment or from its list, as a wish (docs/OPTIMISTIC.md): a mode as the mode
+// keys send it, the fan, the swing and the away mode as their own action.
+inline void climate_row_choose(Tile &t,const tile_controls::ClimateRow &row,const std::string &value){
+  if(value==row.current)return;
+  if(row.kind=='m'){climate_mode_wish(t,value);return;}
+  const auto a=tile_controls::climate_row_action(t,row.kind,value);
+  using F=optimistic::Field;
+  wish(t,row.kind=='a'?F::AWAY_MODE:row.kind=='f'?F::FAN_MODE:F::SWING_MODE,value,a.service,a.key,a.value);
+}
 // What a key on a card does; `cmd` is the key's command. Shared by the plain keys (detail_button) and the round
 // keys of the media card. -1 is Back.
 inline void alarm_command(int cmd);
@@ -272,7 +303,8 @@ inline bool alarm_keypad_first(const Tile &t);
 // a thermostat's rows and the power keys.
 inline bool wish_command(int cmd){
   return cmd==20||cmd==23||cmd==25||cmd==26||(cmd>=SELECT_OPTION_FIRST&&cmd<SELECT_OPTION_FIRST+64)||
-         (cmd>=CLIMATE_MODE_FIRST&&cmd<CLIMATE_ROW_FIRST+12)||cmd==CLIMATE_POWER||cmd==LIGHT_POWER;
+         (cmd>=CLIMATE_MODE_FIRST&&cmd<CLIMATE_ROW_FIRST+12)||cmd==CLIMATE_POWER||cmd==LIGHT_POWER||
+         (cmd>=CLIMATE_LIST_FIRST&&cmd<CLIMATE_LIST_FIRST+(int)tile_controls::CLIMATE_ROW_MOST);
 }
 inline void detail_command(int cmd){
   // Back on the alarm's keypad goes back to its card; everywhere else it closes the card.
@@ -287,6 +319,8 @@ inline void detail_command(int cmd){
   // A view of the vacuum card (its rooms, routines, suction and water) goes back to the card.
   if(cmd==-1&&vacuum_card::back())return;
 #endif
+  // A thermostat's list of a row's choices goes back to its card.
+  if(cmd==-1&&climate_list){climate_list=0;redraw_detail();return;}
   if(cmd==-1){hide_detail();return;}
   // The alarm panel's modes, digits, Clear and OK (600-621): the digits count every clean tap, like the -/+ keys.
   if(cmd>=600&&cmd<=621){alarm_command(cmd);return;}
@@ -340,6 +374,13 @@ inline void detail_command(int cmd){
   if(cmd==27){media_library::open(t.entity);return;}
   if(cmd==28){media_library::speakers(t.entity);return;}
   if(cmd==29){media_library::inputs(t.entity);return;}
+  // A thermostat's row with more choices than its segments hold: its list opens, also while a choice is on its way.
+  if(cmd>=CLIMATE_LIST_OPEN&&cmd<CLIMATE_LIST_OPEN+2){
+    const auto rows=tile_controls::climate_rows(t);
+    const unsigned r=cmd-CLIMATE_LIST_OPEN;
+    if(r<rows.size()&&rows[r].listed()){climate_list=rows[r].kind;select_page=-1;redraw_detail();}
+    return;
+  }
 #ifdef SD_MOD_VACUUM_CARD
   // The vacuum card's own keys (800-899): picks and views at once, its actions when the robot answers.
   if(vacuum_card::handles(cmd)){vacuum_card::command(t,cmd);return;}
@@ -376,23 +417,23 @@ inline void detail_command(int cmd){
   if(cmd>=CLIMATE_MODE_FIRST&&cmd<CLIMATE_MODE_FIRST+8){
     const auto modes=tile_controls::climate_modes(t);
     const unsigned i=cmd-CLIMATE_MODE_FIRST;
-    if(i<modes.size()&&tile_controls::humidifier(t)&&modes[i]!=t.extra().humidifier_mode){
-      wish(t,optimistic::Field::HUMIDIFIER_MODE,modes[i],"humidifier.set_mode","mode",modes[i]);
-    }else if(i<modes.size()&&!tile_controls::humidifier(t)&&modes[i]!=tile_controls::lower_case(t.state)){
-      climate_mode_wish(t,modes[i]);
-    }
+    if(i<modes.size()&&modes[i]!=tile_controls::current_mode(t))climate_mode_wish(t,modes[i]);
     return;
   }
+  // A segment of a row: row r's choice i is CLIMATE_ROW_FIRST + r * 6 + i.
   if(cmd>=CLIMATE_ROW_FIRST&&cmd<CLIMATE_ROW_FIRST+12){
     const auto rows=tile_controls::climate_rows(t);
     const unsigned r=(cmd-CLIMATE_ROW_FIRST)/6,i=(cmd-CLIMATE_ROW_FIRST)%6;
-    if(r<rows.size()&&i<rows[r].values.size()&&rows[r].values[i]!=rows[r].current){
-      const char kind=rows[r].kind;
-      const std::string value=rows[r].values[i];
-      const auto a=tile_controls::climate_row_action(kind,value);
-      using F=optimistic::Field;
-      wish(t,kind=='m'?F::HUMIDIFIER_MODE:kind=='f'?F::FAN_MODE:F::SWING_MODE,value,a.service,a.key,a.value);
-    }
+    if(r<rows.size()&&i<rows[r].values.size())climate_row_choose(t,rows[r],rows[r].values[i]);
+    return;
+  }
+  // A row of an open list: the choice goes out as a segment's does, and the card comes back with it.
+  if(cmd>=CLIMATE_LIST_FIRST&&cmd<CLIMATE_LIST_FIRST+(int)tile_controls::CLIMATE_ROW_MOST){
+    const unsigned i=cmd-CLIMATE_LIST_FIRST;
+    for(const auto &row:tile_controls::climate_rows(t))
+      if(row.kind==climate_list&&i<row.values.size())climate_row_choose(t,row,row.values[i]);
+    climate_list=0;
+    redraw_detail();
     return;
   }
   if(cmd==LIGHT_POWER){

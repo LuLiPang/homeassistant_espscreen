@@ -112,6 +112,11 @@ KINDS = {
                    'attributes': {'device_class': 'dehumidifier', 'action': 'drying', 'current_humidity': 68.5, 'humidity': 55,
                                   'min_humidity': 30, 'max_humidity': 80, 'supported_features': 1, 'mode': 'comfort',
                                   'available_modes': ['normal', 'eco', 'away', 'boost', 'comfort', 'home', 'sleep', 'auto']}},
+    # A water heater with every operation mode and its away mode (firmware 0.72.0): a thermostat in degrees.
+    'water_heater': {'entity': 'water_heater.audit', 'state': 'heat_pump',
+                     'attributes': {'current_temperature': 118.5, 'temperature': 122, 'min_temp': 110, 'max_temp': 140,
+                                    'target_temp_step': 1, 'supported_features': 15, 'away_mode': 'off',
+                                    'operation_list': ['eco', 'electric', 'performance', 'high_demand', 'heat_pump', 'gas', 'off']}},
     'image': {'entity': 'image.audit', 'state': iso(hours=-1), 'attributes': {}},
     'input_boolean': {'entity': 'input_boolean.audit', 'state': 'on', 'attributes': {}},
     'input_button': {'entity': 'input_button.audit', 'state': iso(minutes=-20), 'attributes': {}},
@@ -383,9 +388,25 @@ KNOWN = [
     {'layout': r': [a-z_]+-watch ', 'problem': "^text '[\U000f0000-\U000fffff]' is cut by its object$",
      'cause': 'the watch face\'s circle is half the board\'s icon disc while its glyph keeps '
               'watch_icon_font\'s line: a line box a pixel or two taller than the circle'},
-    {'layout': r': screen-analog ', 'problem': r"^text '\d+' is cut by its object$",
-     'cause': 'the dial\'s numerals stand on a ring 11 px inside it in a box a line high and wide; '
-              'standing up on the 4.3-inch the 3 o\'clock box passes the dial\'s edge by 2 px'},
+    {'layout': r'^reterminald1001-(landscape|portrait): (climate|humidifier|water_heater)-', 'problem': r"^text '[\d.]+[°%]' is cut by its object$",
+     'cause': 'the number between - and + takes the largest step whose digits fit the pill: the font\'s line box is 83 px in '
+              'a pill of 76, its digits are 52 (drawn by the firmware preview 12-12, when it learnt which glass is large)'},
+    # The clock faces of firmware 0.74.0 (module_clock_faces.cpp, docs/CLOCK_FACES.md) size and place their digits by the
+    # ink (fit, digits_h, digits_box); a digit font's line box is taller than its ink, so the boxes pass the card or one
+    # another where the digits do not. Each face was rendered by the real firmware on the 4, 4.3, 7 and 10.1-inch
+    # glass on the sizes the audit names (12-10): every one inside its card, no letters touching.
+    {'layout': r': screen-(corner|stack|ring|sun|dial|wander) ',
+     'problem': r"^text '[\d:]+' (leaves its card by \d+ px|is cut by its object|is -?\d+ px from its card's edge)$",
+     'cause': 'by design: a face\'s time is as large as its room allows, measured on the digits\' ink; the digit font\'s '
+              'line box, taller than the ink, passes the card\'s edge where the digits do not'},
+    {'layout': r': screen-(corner|stack|ring|dial|wander|analog) ', 'problem': r"^texts '[^']+' and '[^']+' lie over each other$",
+     'cause': 'by design: the hours over the minutes (Stack), the day under the time (Ring, Dial, Corner) and the hour '
+              'over the scale (Wandering hour) stand by their ink, inside each other\'s line boxes; the letters do not touch'},
+    {'layout': r': screen-words ', 'problem': r"^texts '[A-Z]' and '[A-Z]' lie over each other$",
+     'cause': 'by design: the word clock\'s grid sets its letters by their ink, closer than their line boxes'},
+    {'layout': r': screen-dial ', 'problem': r"^text '[A-Za-z]+' is 1 px from its card's edge$",
+     'cause': 'the clock library\'s Dial on one cell of the 2.8-inch: the preview lays it out, but a CYD has no clock '
+              'library (catalogue/screen.yaml, feature clock_library) and draws the older dial there'},
     {'layout': r': sun-sunpath ', 'problem': r"^text '.+' is cut without dots",
      'cause': 'the sun path\'s name is a part_label (tile_widgets_lvgl.h), which is LV_LABEL_LONG_CLIP: '
               'a long name is cut, not dotted'},
@@ -492,10 +513,11 @@ TOUCH_FLOORS = {
     **{domain: {'floor': 6.0, 'cause': _KEY} for domain in ('button', 'input_button', 'input_select', 'scene', 'script', 'select',
                                                              'timer', 'vacuum')},
     **{domain: {'floor': 5.3, 'cause': _STEPPER} for domain in ('input_number', 'number')},
-    'cover': {'floor': 5.3, 'cause': 'the position slider, slider_h of the look (tile_controls_lvgl.h panel_metrics), touch area '
+    'cover': {'floor': 5.9, 'cause': 'the position slider, slider_h of the look (tile_controls_lvgl.h panel_metrics), touch area '
                                      'grown by m.ext + 2; its keys are the panel\'s (panel_metrics)'},
     'humidifier': {'floor': 4.6, 'cause': 'its on/off switch is the shared toggle (the automation, fan and light entry), its '
                                           'mode bar and -/+ keys the thermostat\'s (the climate entry)'},
+    'water_heater': {'floor': 4.9, 'cause': 'the thermostat\'s mode bar and -/+ keys (the climate entry)'},
     'climate': {'floor': 4.9, 'cause': 'the mode bar\'s segments and the -/+ keys take the panel\'s key_h as their finger '
                                        '(tile_controls_lvgl.h bar_metrics, cm.touch=m.key_h), not ui::touch_min()'},
     'media_player': {'floor': 2.0, 'cause': 'the full card\'s volume slider is drawn as a 12 px track (media_card.h) and grows '

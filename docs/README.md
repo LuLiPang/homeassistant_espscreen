@@ -20,6 +20,8 @@
   keyboard on the larger boards and shown only on the 4 MB ones.
 - [ALARM_PANEL.md](ALARM_PANEL.md): the alarm panel's card and keypad, what the screens do when the alarm goes off,
   and the Alarm tab of Events: which screens open the keypad and a code that sends itself after its last digit.
+- [COVERS.md](COVERS.md): how a curtain, a blind, a shutter or a gate is drawn, which side it closes from, how it moves, and how to add a kind.
+- [CLOCK_FACES.md](CLOCK_FACES.md): the library of clock faces the clock tile and the screensaver share, and how to add a face.
 - [SCREENSAVER.md](SCREENSAVER.md): what a screen shows in standby instead of its dimmed tiles: a cover, a camera or the clock.
 - [BATTERY.md](BATTERY.md): a screen's battery in its top bar, and how a board or your own YAML measures it (also a
   recipe for the code).
@@ -89,6 +91,7 @@
 - [PROFILES.md](PROFILES.md): how a screen's YAML is put together from the core, looks, features and board files.
 - [THEME.md](THEME.md): colours and Dark mode, from one table.
 - [SETTINGS.md](SETTINGS.md): the screen settings, and adding one; a board's own settings (Extras), and adding one.
+- [BUTTON.md](BUTTON.md): the button tile, what a tap and a hold do, its colours and how it reaches the screen.
 - [PAGES.md](PAGES.md): the page model, tile sizes, navigation, storage and the message rules.
 - [AUTO_LAYOUT.md](AUTO_LAYOUT.md): the first layout the editor makes from a home's areas and devices, how it groups,
   sizes and labels tiles per screen, and the places a change of it touches.
@@ -105,6 +108,9 @@
 - [CARD_PARTS.md](CARD_PARTS.md): a card built once and painted in place when a value changes, instead of built again.
 - [KEYBOARD.md](KEYBOARD.md): the screens' own keyboard: what a caller asks of it, how it tells the caller what was
   typed, and adding a layout (a recipe).
+- [SD_CARD.md](SD_CARD.md): the microSD slot for plugins: what they may read, photos on a place, and the recipe for a board.
+- [STORAGE.md](STORAGE.md): the SD card as a part of Tessera: how the app manages the card in a screen, the wire between them,
+  the Storage tab, the photo album and a folder per plugin.
 - [PLUGINS.md](PLUGINS.md): plugins on the core's side: the plugin API, a plugin tile end to end, the plugins file, fetch.
 - [REPORTS.md](REPORTS.md): the troubleshooting report of a screen: what it holds, what never leaves, where it goes, how a crash is read.
 - [BUILDS.md](BUILDS.md): the one line every build waits in (updates, plugins, New screen, Firmware & USB), and how a
@@ -128,6 +134,7 @@
   the Events page's wizards that add such automations to Home Assistant.
 - [MAP.md](MAP.md): the map card, drawn by the add-on and sent as a picture.
 - [ENERGY.md](ENERGY.md): the energy card, from Home Assistant's Energy settings to the diagram on the glass.
+- [ENERGY_HISTORY.md](ENERGY_HISTORY.md): the energy history, a day, a week, a month or a year of the house's use, its solar and its devices.
 - [EMULATOR_ARCHITECTURE.md](EMULATOR_ARCHITECTURE.md): the editor's firmware preview, the firmware built to
   WebAssembly.
 - [TRANSLATING.md](TRANSLATING.md): the languages, and adding one.

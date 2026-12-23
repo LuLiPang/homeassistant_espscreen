@@ -1,8 +1,8 @@
-name: Tessera Screen Manager
-version: "0.4.112"
+name: Tessera Screen Manager（繁體中文）
+version: "0.4.124.1"
 slug: esp_screen_manager
 description: "Tessera: touch screens for Home Assistant. Choose tiles for your ESP32 screens, 2.8 to 10.1 inch, without reflashing."
-url: https://tessera-maxgramser.on-forge.com
+url: https://github.com/LuLiPang/homeassistant_espscreen
 arch: [aarch64, amd64]
 startup: application
 boot: auto
@@ -23,7 +23,7 @@ ports_description:
 # app answers from anywhere (server.py guard, the same as Docker's health check).
 watchdog: http://[HOST]:[PORT:8099]/health
 panel_icon: mdi:view-grid
-panel_title: Tessera
+panel_title: Tessera 繁體中文
 panel_admin: true
 options: {}
 schema: {}
@@ -38,3 +38,6 @@ backup_exclude:
   - '*/esphome/'
   - '*/idf/'
   - '*/platformio/'
+
+# Proposed private candidate image. Not built, published or approved for installation.
+image: ghcr.io/lulipang/tessera-screen-manager-zh-hant

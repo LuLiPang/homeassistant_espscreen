@@ -15,6 +15,7 @@
 //
 // Compiled on its own, as module_vacuum_tile.cpp is: on Xtensa the literal pool of one object file must stay within
 // reach of all of its code, and the full tier holds S3 boards too.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/defines.h"
 #ifdef SD_MOD_DOORBELL
 #include <cmath>
@@ -393,6 +394,8 @@ live_view::Rect area() { return room; }
 void build(lv_obj_t *root, const std::string &name) {
   const auto p = plan();
   room = p.picture;
+  // The top bar's capsule under everything of it, a haze of the camera's ink over the dark stage.
+  detail_bar::hazy(detail_bar::capsule(root), theme::hex(theme::CAMERA_INK));
   const auto home = detail_bar::back_slot(root);
   const auto m = detail_bar::metrics();
   // The disc where the back key stands, in the doorbell's amber, with a ring around it while it rings.

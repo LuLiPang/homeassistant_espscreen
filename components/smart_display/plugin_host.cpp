@@ -2,6 +2,7 @@
 // and page_receiver.cpp are: main.cpp's literal pool is close to the S3's l32r range.
 // USE_TESSERA_PLUGINS: set by smart_display.register_plugin() when the build has a plugin. Without one this file holds
 // only the stubs at its end, and leaves runtime_tiles.h out: every file that includes it pays for its globals' start-up.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #ifndef ESP_SCREEN_HOST  // the WASM preview has no ESPHome defines (and no plugins)
 #include "esphome/core/defines.h"
 #endif
@@ -19,6 +20,8 @@
 #include "pressure.h"
 #include "live_view.h"
 #include "volume_lift.h"
+#include "rolling_line.h"
+#include "sd_files.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -199,6 +202,12 @@ SettingsPage &SettingsPage::card(const char *label, const char *icon, const char
   items.push_back(std::move(item));
   return *this;
 }
+SettingsPage &SettingsPage::group(const char *title) {
+  Item item{Item::GROUP};
+  item.label = title ? title : "";
+  items.push_back(std::move(item));
+  return *this;
+}
 
 uint32_t epoch() { return rt::now_epoch(); }
 
@@ -315,34 +324,56 @@ bool action(const char *service, const std::string &entity, JsonVariantConst fie
   return true;
 }
 
-// A finger's wish (0.14): the screensaver's player has its own (rt::saver_wish), a tile's entity goes through the tile's
-// (rt::wish, every tile and card of it shows it), and an entity no tile shows only gets the action: nothing on the glass
-// shows its value but the plugin's own parts, which follow Home Assistant's word.
+// A finger's wish (0.14, 0.31): the screensaver's player has its own (rt::saver_wish); any other goes through the one
+// wish of the screen (rt::wish_entity), so every tile, card and popup that shows the entity has the value at once, a
+// plugin's through its data. Where nothing on the screen knows the value now, there is nothing to show or put back: the
+// action goes out alone.
 bool wish(const std::string &entity, Wish field, const std::string &value) {
   using F = optimistic::Field;
-  if (!rt::entity_id(entity) || entity.rfind("screen.", 0) == 0) return false;
-  const std::string domain = entity.substr(0, entity.find('.'));
-  F f;
-  std::string service, key, data;
-  if (field == Wish::PLAYING || field == Wish::MUTED) {
-    if (domain != "media_player" || (value != "1" && value != "0")) return false;
-    f = field == Wish::PLAYING ? F::PLAYING : F::MUTED;
-    service = field == Wish::PLAYING ? "media_player.media_play_pause" : "media_player.volume_mute";
-    if (field == Wish::MUTED) { key = "is_volume_muted"; data = value == "1" ? "true" : "false"; }
-  } else {
-    if (value != "on" && value != "off") return false;
-    f = F::ON_OFF;
-    service = domain + (value == "on" ? ".turn_on" : ".turn_off");
+  if (!rt::entity_id(entity) || entity.rfind("screen.", 0) == 0 || !rt::fresh()) return false;
+  F f = F::ON_OFF;
+  switch (field) {
+    case Wish::PLAYING: f = F::PLAYING; break;
+    case Wish::MUTED: f = F::MUTED; break;
+    case Wish::ON_OFF: f = F::ON_OFF; break;
+    case Wish::SHUFFLE: f = F::SHUFFLE; break;
+    case Wish::REPEAT: f = F::REPEAT; break;
+    case Wish::VOLUME: f = F::VOLUME; break;
+    case Wish::OPTION: f = F::OPTION; break;
+    case Wish::NUMBER: f = F::NUMBER; break;
+    case Wish::TEMPERATURE: f = F::TEMPERATURE; break;
+    case Wish::HVAC_MODE: f = F::HVAC_MODE; break;
+    case Wish::FAN_MODE: f = F::FAN_MODE; break;
+    case Wish::SWING_MODE: f = F::SWING_MODE; break;
+    case Wish::HUMIDIFIER_MODE: f = F::HUMIDIFIER_MODE; break;
   }
-  if (domain == "media_player" && rt::saver_now.kind == "media" && rt::saver_now.entity == entity)
-    return rt::saver_wish(f, value, service.c_str(), key.c_str(), data.c_str());
-  for (size_t i = 0; i < rt::model.count; ++i)
-    if (rt::model.tiles[i].entity == entity) {
-      auto &t = rt::model.tiles[i];
-      rt::wish(t, f, value, service, key, data, f == F::ON_OFF ? std::string() : rt::media_entity(t));
-      return true;
-    }
-  return rt::action(service, entity, key, data);
+  plugin_wish::Call c;
+  if (!plugin_wish::call(f, entity.substr(0, entity.find('.')), value, c)) return false;
+  if ((f == F::PLAYING || f == F::MUTED) && rt::saver_now.kind == "media" && rt::saver_now.entity == entity)
+    return rt::saver_wish(f, c.value, c.service.c_str(), c.key.c_str(), c.data.c_str());
+  // What the screen shows now: a tile of the entity, else a plugin's tile that hears of it.
+  std::string shown, target;
+  bool known = false;
+  for (size_t i = 0; i < rt::model.count && !known; ++i) {
+    const auto &t = rt::model.tiles[i];
+    if (t.entity != entity) continue;
+    shown = rt::wish_read(t, f);
+    known = !shown.empty() && (f != F::ON_OFF || shown == "on" || shown == "off");
+    if (f != F::ON_OFF && known) target = rt::media_entity(t);
+  }
+  for (size_t i = 0; i < rt::model.count && !known; ++i)
+    if (rt::model.tiles[i].is_plugin()) known = plugin_host::wish_read(rt::model.tiles[i], entity, f, shown);
+  if (!known) {
+    rt::action(c.service, entity, c.key, c.data);
+    return true;
+  }
+  // A thermostat's line under its mode would still say what the mode before it did (climate_mode_wish).
+  if (f == F::HVAC_MODE)
+    for (size_t i = 0; i < rt::model.count; ++i)
+      if (rt::model.tiles[i].entity == entity)
+        if (auto *x = rt::model.tiles[i].extra_ptr()) { x->hvac_action.clear(); x->state_word.clear(); }
+  return rt::wish_entity(entity, f, shown, c.value, c.service, c.key, c.data, target, "", false, "", "",
+                         plugin_wish::step(f) ? plugin_wish::STEP_QUIET : 0);
 }
 
 bool open_card(const char *plugin_id, const char *card, const std::string &entity, int tile, const std::string &title) {
@@ -363,12 +394,7 @@ bool popup_shown(const Plugin *plugin) { return plugin_host::popup_of(plugin); }
 
 Point tap_point() { return plugin_host::tapped; }
 
-Point drift(uint32_t when) {
-  if (!when) return {0, 0};
-  const LocalTime t = local_time(when);
-  const auto at = saver_view::drift(t.hour * 60 + t.minute, ::ui::mm(1));
-  return {at.x, at.y};
-}
+Point drift(uint32_t) { return {0, 0}; }  // a saver stands still (plugin_api.h)
 
 uint32_t send(const Plugin *plugin, JsonObjectConst request) {
   static uint32_t next = 0;
@@ -523,6 +549,11 @@ void set_font(lv_obj_t *l, Font f) {
   if (one_line && lv_obj_get_style_height(l, LV_PART_MAIN) != lv_font_get_line_height(face))
     lv_obj_set_height(l, lv_font_get_line_height(face));
 }
+// A plugin's line rolls as every line does (rolling_line.h): the core's own cards know their picture, a plugin lays out
+// what it likes, so its soft ends stand on what LVGL draws under the line (rolling_line::drawn_under, the default).
+void marquee(lv_obj_t *l, bool on) {
+  if (l && lv_obj_check_type(l, &lv_label_class)) rolling_line::roll(l, rolling_line::Roll().when(on));
+}
 void set_color(lv_obj_t *l, theme::Role role) {
   theme::LookOf look(l);
   if (l) rt::set_color(l, LV_STYLE_TEXT_COLOR, theme::color(role));
@@ -579,6 +610,10 @@ struct Place {
   bool laid = false;     // its piece of the atlas is on it now
   int8_t told = -1;      // the PictureState the plugin last heard for this address (0.17, on_picture), -1 none yet
   bool live = false;     // a tile's place that streams its camera on a P4 (0.17, ui::live; runtime_tiles live places)
+  bool by_shape = false;  // tessera::Fit::AUTO (0.33)
+  std::string file_key;  // the photo of the SD card on it now (0.33, "Photos of the SD card" below), "" for none
+  // A photo of the SD card is no part of the card's atlas: the screen makes it itself, the app never hears of it.
+  bool on_sd() const { return sd_files::is_address(url); }
 };
 struct Card : tessera::InPsram {   // PSRAM first, as the plugin's own objects (roomy.h)
   std::unique_ptr<tessera::Tile> tile;
@@ -705,14 +740,23 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
 // Where the finger of the tap under way was, in the tile's own pixels (tessera::tap_point).
 tessera::Point tapped;
 
+static void point_at(rt::Widgets &w, int x, int y) {
+  tapped = {-1, -1};
+  if (x < 0 || y < 0 || !w.extra) return;
+  lv_area_t area;
+  lv_obj_get_coords(w.extra, &area);
+  tapped = {x - area.x1, y - area.y1};
+}
+bool tap_repeats(rt::Widgets &w, int x, int y) {
+  if (!w.plugin || !w.plugin->tile) return false;
+  point_at(w, x, y);
+  rt::CardScope look(w);
+  Making call(w.plugin, &w);
+  return w.plugin->tile->tap_repeats();
+}
 void tap(rt::Widgets &w, int x, int y) {
   if (!w.plugin || !w.plugin->tile) return;
-  tapped = {-1, -1};
-  if (x >= 0 && y >= 0 && w.extra) {
-    lv_area_t area;
-    lv_obj_get_coords(w.extra, &area);
-    tapped = {x - area.x1, y - area.y1};
-  }
+  point_at(w, x, y);
   rt::CardScope look(w);  // a tap comes outside render_slot: the card's look (docs/THEME.md "A card's look")
   Making call(w.plugin, &w);
   w.plugin->tile->on_tap();
@@ -751,7 +795,7 @@ static int measure(lv_obj_t *frame, std::vector<Place> &places, std::vector<tile
   const int cw = lv_area_get_width(&card), ch = lv_area_get_height(&card);
   int right = 0, bottom = 0;
   for (auto &p : places) {
-    if (p.url.empty() || !p.place || lv_obj_has_flag(p.place, LV_OBJ_FLAG_HIDDEN)) continue;
+    if (p.url.empty() || p.on_sd() || !p.place || lv_obj_has_flag(p.place, LV_OBJ_FLAG_HIDDEN)) continue;
     lv_area_t at;
     lv_obj_get_coords(p.place, &at);
     tile_picture::Part part;
@@ -790,7 +834,7 @@ void live_places(const rt::Widgets &w, const std::function<void(lv_obj_t *, cons
 
 bool pictured(const rt::Widgets &w) {
   if (!w.plugin) return false;
-  for (const auto &p : w.plugin->places) if (!p.url.empty() && p.place) return true;
+  for (const auto &p : w.plugin->places) if (!p.url.empty() && !p.on_sd() && p.place) return true;
   return false;
 }
 
@@ -819,6 +863,8 @@ static void place_clear(Place &p) {
   }
 #endif
   p.laid = false;
+  if (!p.file_key.empty()) rt::picture_retire(p.file_key);  // a photo of the SD card: made again when it is asked for again
+  p.file_key.clear();
   if (p.place) rt::set_number(p.place, LV_STYLE_BG_OPA, p.block ? LV_OPA_COVER : LV_OPA_TRANSP);
 }
 
@@ -826,14 +872,14 @@ static void place_clear(Place &p) {
 // `missing` (NONE, FAILED) for a place with an address whose picture did not come. `on` calls the tile, card or saver.
 template <typename On> static void tell_shown(std::vector<Place> &places, On &&on) {
   for (auto &p : places) {
-    if (!p.place || p.url.empty() || !p.laid || p.told == static_cast<int8_t>(tessera::PictureState::SHOWN)) continue;
+    if (!p.place || p.url.empty() || p.on_sd() || !p.laid || p.told == static_cast<int8_t>(tessera::PictureState::SHOWN)) continue;
     p.told = static_cast<int8_t>(tessera::PictureState::SHOWN);
     on(p.place, tessera::PictureState::SHOWN);
   }
 }
 template <typename On> static void tell_missing(std::vector<Place> &places, tessera::PictureState missing, On &&on) {
   for (auto &p : places) {
-    if (!p.place || p.url.empty() || p.laid || p.told == static_cast<int8_t>(missing)) continue;
+    if (!p.place || p.url.empty() || p.on_sd() || p.laid || p.told == static_cast<int8_t>(missing)) continue;
     p.told = static_cast<int8_t>(missing);
     on(p.place, missing);
   }
@@ -860,6 +906,7 @@ static void lay(lv_obj_t *frame, std::vector<Place> &places, void *picture) {
   std::vector<Place *> owners;
   const int scale = measure(frame, places, parts, owners);
   for (auto &p : places) {
+    if (p.on_sd()) continue;
     const auto at = std::find(owners.begin(), owners.end(), &p);
     if (!src || !src->data || at == owners.end()) { place_clear(p); continue; }
     const tile_picture::Piece f = tile_picture::piece(parts[at - owners.begin()], scale);
@@ -881,11 +928,12 @@ static void lay(lv_obj_t *frame, std::vector<Place> &places, void *picture) {
     // The block goes under its picture: the piece carries the card's colour behind its corners already.
     rt::set_number(p.place, LV_STYLE_BG_OPA, LV_OPA_TRANSP);
     p.laid = true;
+    p.file_key.clear();
     lv_obj_invalidate(p.image);
   }
 #else
   (void) frame;
-  for (auto &p : places) place_clear(p);
+  for (auto &p : places) if (!p.on_sd()) place_clear(p);
   (void) picture;
 #endif
 }
@@ -893,7 +941,7 @@ static void lay(lv_obj_t *frame, std::vector<Place> &places, void *picture) {
 static const void *drawn(const std::vector<Place> &places) {
 #if LV_USE_IMAGE
   for (const auto &p : places)
-    if (p.image && !lv_obj_has_flag(p.image, LV_OBJ_FLAG_HIDDEN))
+    if (p.image && p.file_key.empty() && !lv_obj_has_flag(p.image, LV_OBJ_FLAG_HIDDEN))
       if (const void *src = lv_image_get_src(p.image)) return src;
 #else
   (void) places;
@@ -1027,6 +1075,83 @@ static roomy::Text card_data(int tile) {
   return out;
 }
 
+// ---- A finger's wish in a plugin tile's data (0.31) ----
+// Every part of the data that is `entity`: the tile's own, and those its entity options chose (x.entities.<option>).
+template <class Run> static void entity_parts(const rt::Tile &t, JsonObject data, const std::string &entity, Run run) {
+  const auto &x = t.extra();
+  if (x.plugin_entity == entity) run(data);
+  JsonObject entities = data["entities"];
+  if (entities.isNull() || x.plugin_options.empty()) return;
+  JsonDocument options(&json_memory);
+  if (deserializeJson(options, x.plugin_options.data(), x.plugin_options.size())) return;
+  for (JsonPair part : entities)
+    if (entity == (options[part.key()] | "") && part.value().is<JsonObject>()) run(part.value().as<JsonObject>());
+}
+// Whether the data may hold the entity at all, before it is parsed.
+static bool hears_of(const rt::Tile &t, const std::string &entity) {
+  const auto &x = t.extra();
+  if (x.plugin_state.empty()) return false;
+  return x.plugin_entity == entity ||
+         std::string_view(x.plugin_options.data(), x.plugin_options.size()).find(entity) != std::string_view::npos;
+}
+static bool part_read(JsonObject part, optimistic::Field field, std::string &value) {
+  using K = plugin_wish::Kind;
+  const auto at = plugin_wish::place(field);
+  const std::string state = part["state"] | "";
+  if (state.empty() || state == "unavailable" || state == "unknown") return false;
+  JsonVariant a = part["attributes"][at.attribute];
+  double n = 0;
+  switch (at.kind) {
+    case K::STATE: value = state; return true;
+    case K::STATE_NUMBER: if (!plugin_wish::parse(state, n)) return false; value = plugin_wish::number(n); return true;
+    case K::ON_OFF: value = state; return state == "on" || state == "off";
+    case K::PLAYING: value = media_card::playing(state) ? "1" : "0"; return state != "off" && state != "standby";
+    case K::TEXT: value = a | ""; return !value.empty();
+    case K::FLAG: if (!a.is<bool>()) return false; value = a.as<bool>() ? "1" : "0"; return true;
+    case K::NUMBER: if (!a.is<double>()) return false; value = plugin_wish::number(a.as<double>()); return true;
+    case K::LEVEL: if (!a.is<double>()) return false; value = plugin_wish::number(std::round(a.as<double>() * 100)); return true;
+    default: return false;
+  }
+}
+bool wish_read(const rt::Tile &t, const std::string &entity, optimistic::Field field, std::string &value) {
+  if (!hears_of(t, entity)) return false;
+  JsonDocument doc(&json_memory);
+  const auto &state = t.extra().plugin_state;
+  if (deserializeJson(doc, state.data(), state.size())) return false;
+  bool found = false;
+  entity_parts(t, doc.as<JsonObject>(), entity, [&](JsonObject part) { if (!found) found = part_read(part, field, value); });
+  return found;
+}
+bool wish_write(rt::Tile &t, const std::string &entity, optimistic::Field field, const std::string &value) {
+  using K = plugin_wish::Kind;
+  const auto at = plugin_wish::place(field);
+  if (at.kind == K::NONE || !hears_of(t, entity)) return false;
+  JsonDocument doc(&json_memory);
+  const auto &state = t.extra().plugin_state;
+  if (deserializeJson(doc, state.data(), state.size())) return false;
+  bool changed = false;
+  entity_parts(t, doc.as<JsonObject>(), entity, [&](JsonObject part) {
+    std::string now;
+    if (!part_read(part, field, now) || now == value) return;
+    JsonObject a = part["attributes"];
+    const double n = std::strtod(value.c_str(), nullptr);
+    switch (at.kind) {
+      case K::PLAYING: part["state"] = value == "1" ? "playing" : "paused"; break;
+      case K::TEXT: a[at.attribute] = value; break;
+      case K::FLAG: a[at.attribute] = value == "1"; break;
+      case K::NUMBER: a[at.attribute] = n; break;
+      case K::LEVEL: a[at.attribute] = n / 100; break;
+      default: part["state"] = value; break;
+    }
+    changed = true;
+  });
+  if (!changed) return false;
+  roomy::Text out;
+  serializeJson(doc, out);
+  t.edit_extra().plugin_state = std::move(out);
+  return true;
+}
+
 static void card_state(OpenCard &open, bool force) {
   const roomy::Text data = card_data(open.tile);
   const size_t state = hash(data);
@@ -1043,6 +1168,9 @@ bool card_open() { return shown != nullptr; }
 // long enough, and no bounce), with the spot as its key: a cell of 8 mm, so a bounce on one row is one tap and the next
 // row right after it is its own. Where the finger let go must be on the room, as for a tile (LVGL clicks an object
 // wherever a finger that pressed it lets go when the board sets no limit to a finger's drift).
+static bool tap_allowed(bool repeats, int key, const char *what) {
+  return repeats ? rt::allowed_wish(esphome::millis(), key, what) : rt::allowed(esphome::millis(), key, what);
+}
 static void card_tap(lv_event_t *event) {
   auto *room = static_cast<lv_obj_t *>(lv_event_get_current_target(event));
   lv_point_t at{-1, -1};
@@ -1053,9 +1181,13 @@ static void card_tap(lv_event_t *event) {
   if (known && (at.x < area.x1 || at.x > area.x2 || at.y < area.y1 || at.y > area.y2)) return;
   const int cell = std::max(1, ::ui::mm(8));
   const int spot = known ? ((at.y - area.y1) / cell) * 64 + (at.x - area.x1) / cell : 0;
-  if (!shown || !rt::allowed(esphome::millis(), CARD_TOUCH + spot, "plugin card")) return;
+  if (!shown) return;
   tapped = known ? tessera::Point{at.x - area.x1, at.y - area.y1} : tessera::Point{-1, -1};
-  call(shown, [](tessera::Card &card) { card.on_tap(); });
+  bool repeats = false;
+  OpenCard *open = shown;
+  if (!call(open, [&](tessera::Card &card) { repeats = card.tap_repeats(); })) return;
+  if (!tap_allowed(repeats, CARD_TOUCH + spot, "plugin card")) return;
+  call(open, [](tessera::Card &card) { card.on_tap(); });
 }
 
 void close_card() {
@@ -1169,6 +1301,8 @@ struct OpenPopup {
   std::string key;                // plugin:<plugin>.<popup id> of the manifest's `popups` (0.27), "" for a popup without
   std::vector<Place> places;      // its places for pictures (0.27), in the order it made them
   std::string art_key;            // the picture its places want, "" for none
+  int tile = -1;                  // the tile it was shown from, whose data it hears (0.31), -1 for none
+  size_t state = 0;               // the data it was last given (a hash), 0 for none yet
 };
 static OpenPopup *popup_open = nullptr;
 std::vector<Place> *popup_places() { return popup_open ? &popup_open->places : nullptr; }
@@ -1206,6 +1340,27 @@ template <typename Run> static bool popup_call(OpenPopup *open, Run &&run) {
   const bool still = popup_open == open;
   popup_bury();
   return still;
+}
+// What the tile it was shown from says now (0.31), when that changed; false when the popup went in its call.
+static bool popup_state(OpenPopup *open) {
+  if (open->tile < 0) return true;
+  const roomy::Text data = card_data(open->tile);
+  const size_t state = hash(data);
+  if (data.empty() || state == open->state) return true;
+  open->state = state;
+  JsonDocument doc(&json_memory);
+  if (deserializeJson(doc, data.data(), data.size())) return true;
+  return popup_call(open, [&](tessera::Popup &p) { p.on_state(doc.as<JsonObjectConst>()); });
+}
+// The open card and popup hear a wish's value after the call that wished, never within it.
+static void wish_views(void *) {
+  if (OpenCard *open = shown) call(open, [&](tessera::Card &) { card_state(*open, false); });
+  if (popup_open) popup_state(popup_open);
+}
+void wish_shown() {
+  if (!shown && !popup_open) return;
+  lv_async_call_cancel(wish_views, nullptr);
+  lv_async_call(wish_views, nullptr);
 }
 static void popup_paint(OpenPopup &open) {
   rt::set_color(open.scrim, LV_STYLE_BG_COLOR, theme::color(theme::SCRIM));
@@ -1245,8 +1400,10 @@ static void popup_tap(lv_event_t *) {
   if (known && (at.x < card.x1 || at.x > card.x2 || at.y < card.y1 || at.y > card.y2)) return;
   const int cell = std::max(1, ::ui::mm(8));
   const int spot = known ? (std::max<int>(0, at.y - card.y1) / cell) * 64 + std::max<int>(0, at.x - card.x1) / cell : 0;
-  if (!rt::allowed(esphome::millis(), POPUP_TOUCH + 1 + spot, "plugin popup")) return;
   tapped = known ? tessera::Point{at.x - room.x1, at.y - room.y1} : tessera::Point{-1, -1};
+  bool repeats = false;
+  if (!popup_call(open, [&](tessera::Popup &p) { repeats = p.tap_repeats(); })) return;
+  if (!tap_allowed(repeats, POPUP_TOUCH + 1 + spot, "plugin popup")) return;
   popup_call(open, [](tessera::Popup &p) { p.on_tap(); });
 }
 // Its close key, the round key of every card's top bar.
@@ -1263,6 +1420,8 @@ static void popup_beside(lv_event_t *) {
 bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()> make, tessera::PopupWidth wide,
                 const std::string &popup_key) {
   if (!plugin || !make) return false;
+  // The tile or the card whose call this is: the popup hears that tile's data (0.31).
+  const int from = making ? static_cast<int>(making->index) : calling && shown ? shown->tile : -1;
   // A dark screen lights up first, as tessera::wake does (a lit one counts its standby time from now): a popup is
   // something to see, so it is no sensing and lights a standby by hand too (screen_standby.h).
   if (plugin_host::wake) plugin_host::wake(std::string("plugin ") + plugin->plugin_id(), false);
@@ -1281,6 +1440,7 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   open->plugin = plugin;
   open->dark = theme::dark;
   open->key = popup_key;
+  open->tile = from;
   const bool large = ::ui::large();
   open->scrim = lv_obj_create(lv_layer_top());
   // Hidden until the popup has made its parts, so LVGL draws no dim over the whole glass: screen_motion::show lays it.
@@ -1354,6 +1514,7 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   popup_open = open;
   const tessera::PopupContext context{open->room, width, height, m.key, corner};
   if (!popup_call(open, [&](tessera::Popup &p) { p.open(context); })) return true;
+  if (!popup_state(open)) return true;
   // Where the close key stands once the card is as high as what the popup made, for the log (and the render's taps).
   lv_obj_update_layout(open->scrim);
   screen_motion::show(open->scrim, open->card);
@@ -1381,7 +1542,9 @@ static void popup_interval(uint32_t now_ms) {
   popup_call(open, [&](tessera::Popup &p) { p.on_interval(now_ms); });
 }
 static void popup_tick(uint32_t epoch) {
-  if (OpenPopup *open = popup_open) popup_call(open, [&](tessera::Popup &p) { p.on_tick(epoch); });
+  OpenPopup *open = popup_open;
+  if (!open || !popup_state(open)) return;
+  popup_call(open, [&](tessera::Popup &p) { p.on_tick(epoch); });
 }
 
 // ---- Pictures in places that are not a tile's: a card's, a popup's, a screensaver's (plugin API 0.13, 0.14, 0.27) ----
@@ -1413,7 +1576,7 @@ static void pictures_tell(std::vector<Place> &places, tessera::PictureState stat
   const bool shown_state = state == tessera::PictureState::SHOWN;
   for (size_t i = 0; i < places.size(); ++i) {  // by index: a place made in on_picture is added to the end
     Place &p = places[i];
-    if (!p.place || p.url.empty() || p.laid != shown_state || p.told == static_cast<int8_t>(state)) continue;
+    if (!p.place || p.url.empty() || p.on_sd() || p.laid != shown_state || p.told == static_cast<int8_t>(state)) continue;
     p.told = static_cast<int8_t>(state);
     lv_obj_t *place = p.place;
     if (!tell([place, state](auto &plugin) { plugin.on_picture(place, state); })) return;
@@ -1587,9 +1750,8 @@ static void card_pictures_end(OpenCard &open) { pictures_end(card_side, open.pla
 
 // ---- A plugin's screensaver (plugin API 0.14, docs/PLUGINS.md "A screensaver") ----
 // runtime_tiles shows the screensaver (saver_show, saver_hide, saver_sync); when the app's word names a plugin's saver
-// this screen has, it hands the glass here. The saver draws in a stage over the whole glass, which the host moves a
-// millimetre along a slow circle every minute (saver_view::drift, as the clock's faces), unless the manifest says the
-// saver moves itself. Its places for pictures are asked for as a card's are, with `saver` instead of `card`; the
+// this screen has, it hands the glass here. The saver draws in a stage over the whole glass, which stands still at 0,0,
+// edge to edge. Its places for pictures are asked for as a card's are, with `saver` instead of `card`; the
 // address "step:" is the step's own picture, which the app cuts to the place, and the key carries the step's
 // mark of it, so the next cover or photo is another picture.
 struct OpenSaver : tessera::InPsram {
@@ -1602,7 +1764,6 @@ struct OpenSaver : tessera::InPsram {
   roomy::Text data;              // the app's word for it ({"o", "x"}), as it came
   std::string mark, entity;      // the step's picture's mark (its `mark`), and the entity it belongs to (pictures)
   size_t state = 0;              // the data it was last given (a hash)
-  int minute = -1;
 };
 static OpenSaver *saver_open = nullptr;
 static std::vector<Place> *saver_places() { return saver_open ? &saver_open->places : nullptr; }
@@ -1667,19 +1828,6 @@ static void saver_feed(bool force) {
   saver_call([&](tessera::Saver &saver) { saver.on_state(x); });
 }
 
-// Every minute the stage takes its next spot on the slow circle (nothing stands on the same pixels for hours).
-static void saver_drift() {
-  OpenSaver *open = saver_open;
-  if (!open || !open->stage) return;
-  const int minute = rt::minute_of_day();
-  if (minute == open->minute) return;
-  open->minute = minute;
-  bool moves = false;
-  for (const auto &type : tessera::saver_types()) if (type.key == open->key) moves = type.plugin->moves(type.id);
-  const auto at = moves ? saver_view::Offset{} : saver_view::drift(minute, ::ui::mm(1));
-  lv_obj_set_pos(open->stage, at.x, at.y);
-}
-
 void saver_show(lv_obj_t *root, const std::string &key, const roomy::Text &data, int level, bool night) {
   saver_hide();
   const tessera::SaverType *type = nullptr;
@@ -1713,7 +1861,6 @@ void saver_show(lv_obj_t *root, const std::string &key, const roomy::Text &data,
   saver_call([&](tessera::Saver &s) { s.show(context); });
   saver_feed(true);
   saver_call([](tessera::Saver &s) { s.on_tick(rt::now_epoch()); });
-  saver_drift();
 }
 
 void saver_state(const roomy::Text &data) {
@@ -1744,7 +1891,6 @@ void saver_hide() {
 static void saver_tick(uint32_t epoch) {
   if (!saver_open) return;
   saver_call([&](tessera::Saver &s) { s.on_tick(epoch); });
-  saver_drift();
 }
 
 // A tap or a hold on a part the saver made with ui::takes_taps: the guard every key passes, the screen stays in standby.
@@ -1816,6 +1962,173 @@ static void saver_letgo(const void *download) {
     if (p.image && rt::draws(p.image, static_cast<const lv_image_dsc_t *>(download))) place_clear(p);
 }
 
+// ---- Photos of the SD card (plugin API 0.33, docs/SD_CARD.md) ----
+// A place with an address `sd:/...` is no part of its card's question: the board's slot reads and decodes the file beside
+// the main loop (sd_files.h), one at a time, at exactly the place's size and with its corners, and the store keeps the
+// result beside every other picture, within the same budget. So it needs neither the app nor the network, and the place
+// keeps what it showed until the next is here, as every place does.
+struct PhotoMade {
+  std::shared_ptr<sd_files::Job> job;
+  std::string key;
+  bool wanted = false;  // this round: a place still shows this address
+};
+static PhotoMade photo_made;
+// What did not come, with the card it was asked of: asked again only once a card came up anew.
+struct PhotoMissed { std::string key; uint32_t mounts; tessera::PictureState state; };
+static std::vector<PhotoMissed> photos_missed;
+constexpr size_t PHOTOS_MISSED_MAX = 32;
+static void photo_missed(const std::string &key, tessera::PictureState state) {
+  if (photos_missed.size() >= PHOTOS_MISSED_MAX) photos_missed.erase(photos_missed.begin());
+  photos_missed.push_back({key, sd_files::slot ? sd_files::slot->mounts() : 0, state});
+}
+static const PhotoMissed *photo_missing(const std::string &key) {
+  for (const auto &m : photos_missed)
+    if (m.key == key && sd_files::slot && m.mounts == sd_files::slot->mounts()) return &m;
+  return nullptr;
+}
+
+static void photo_make(const std::string &key, const std::string &path, const sd_files::Box &box) {
+  auto job = std::make_shared<sd_files::Job>();
+  job->kind = sd_files::Kind::PHOTO;
+  job->path = path;
+  job->box = box;
+  job->done = [key](sd_files::Job &j) {
+    photo_made = {};
+    photos_missed.erase(std::remove_if(photos_missed.begin(), photos_missed.end(), [&](const auto &m) { return m.key == key; }),
+                        photos_missed.end());
+    if (j.outcome != sd_files::Outcome::DONE || !j.data) {
+      photo_missed(key, j.outcome == sd_files::Outcome::MISSING ? tessera::PictureState::NONE : tessera::PictureState::FAILED);
+      return;
+    }
+#if LV_USE_IMAGE
+    lv_image_dsc_t photo{};
+    photo.header.magic = LV_IMAGE_HEADER_MAGIC;
+    photo.header.cf = LV_COLOR_FORMAT_RGB565;
+    photo.header.w = j.box.width;
+    photo.header.h = j.box.height;
+    photo.header.stride = j.box.width * 2;
+    photo.data_size = j.size;
+    photo.data = j.data;
+    if (rt::pictures_kept() && rt::pictures.adopt(key, photo, esphome::millis())) {
+      j.data = nullptr;  // the store's now
+      return;            // the next round lays it on its place
+    }
+#endif
+    photo_missed(key, tessera::PictureState::FAILED);
+  };
+  photo_made = {job, key, true};
+  sd_files::slot->submit(std::move(job));
+}
+
+static void photo_lay(Place &p, lv_image_dsc_t *src, const std::string &key) {
+#if LV_USE_IMAGE
+  if (!p.image) {
+    p.image = lv_image_create(p.place);
+    lv_obj_remove_flag(p.image, LV_OBJ_FLAG_CLICKABLE);
+    lv_image_set_inner_align(p.image, LV_IMAGE_ALIGN_TOP_LEFT);
+  }
+  lv_anim_delete(p.place, nullptr);
+  if (lv_obj_get_style_translate_x(p.place, LV_PART_MAIN)) lv_obj_set_style_translate_x(p.place, 0, 0);
+  const std::string before = p.file_key;
+  const int w = src->header.w, h = src->header.h;
+  lv_image_set_src(p.image, src);
+  lv_image_set_offset_x(p.image, 0);
+  lv_image_set_offset_y(p.image, 0);
+  lv_obj_set_pos(p.image, (lv_obj_get_width(p.place) - w) / 2, (lv_obj_get_height(p.place) - h) / 2);
+  lv_obj_set_size(p.image, w, h);
+  lv_obj_remove_flag(p.image, LV_OBJ_FLAG_HIDDEN);
+  rt::set_number(p.place, LV_STYLE_BG_OPA, LV_OPA_TRANSP);
+  lv_obj_invalidate(p.image);
+  p.laid = true;
+  p.file_key = key;
+  // The photo it showed goes now and not when the store runs full: a photo frame would fill it with photos gone by.
+  if (!before.empty() && before != key) rt::picture_retire(before);
+#else
+  (void) p; (void) src; (void) key;
+#endif
+}
+
+// One owner's places: what is here is laid, what is missing is asked for, and the plugin hears what came of each, as
+// for every picture. `tell` says whether the owner is still there after its call.
+template <typename Tell>
+static void photos_want(std::vector<Place> &places, uint32_t ground, Tell &&tell) {
+  for (size_t i = 0; i < places.size(); ++i) {  // by index: a place made in on_picture is added to the end
+    Place &p = places[i];
+    if (!p.on_sd() || !p.place || lv_obj_has_flag(p.place, LV_OBJ_FLAG_HIDDEN)) continue;
+    lv_obj_update_layout(p.place);
+    sd_files::Box box;
+    const int width = lv_obj_get_width(p.place), height = lv_obj_get_height(p.place);
+    if (width <= 0 || height <= 0) continue;
+    // A place over the cap gets a smaller photo in its middle, as a piece of an atlas does.
+    const int scale = picture_store::fit_scale(width, height, rt::picture_cap());
+    box.width = std::max(1, picture_store::scaled(width, scale));
+    box.height = std::max(1, picture_store::scaled(height, scale));
+    box.radius = picture_store::scaled(std::min<int>(lv_obj_get_style_radius(p.place, LV_PART_MAIN), 4096), scale);
+    box.contain = p.contain;
+    box.by_shape = p.by_shape;
+    box.ground = ground;
+    char look[64];
+    snprintf(look, sizeof look, "%dx%d|%d|%d|%06x|", box.width, box.height, box.radius, box.by_shape ? 2 : box.contain ? 1 : 0, (unsigned) ground);
+    const std::string key = "sd|" + std::string(look) + p.url;
+    if (key == photo_made.key) photo_made.wanted = true;
+    lv_obj_t *place = p.place;
+    tessera::PictureState state = tessera::PictureState::SHOWN;
+    if (p.file_key != key) {
+      const std::string path = sd_files::path_of(p.url);
+      const auto card = sd_files::state();
+      if (lv_image_dsc_t *src = rt::picture_of(key)) {
+        photo_lay(p, src, key);
+      } else if (const PhotoMissed *missed = photo_missing(key)) {
+        state = missed->state;
+      } else if (!sd_files::path_ok(path) || (card != sd_files::State::READY && card != sd_files::State::STARTING)) {
+        state = tessera::PictureState::NONE;
+      } else {
+        if (!photo_made.job) photo_make(key, path, box);
+        continue;
+      }
+    }
+    if (p.told == static_cast<int8_t>(state)) continue;
+    p.told = static_cast<int8_t>(state);
+    if (!tell([place, state](auto &plugin) { plugin.on_picture(place, state); })) return;
+  }
+}
+static bool photos_on(const std::vector<Place> &places) {
+  for (const auto &p : places) if (p.on_sd()) return true;
+  return false;
+}
+
+void photo_picture_want() {
+  if (!rt::tile_pictures_supported()) return;
+  photo_made.wanted = false;
+  if (OpenSaver *open = saver_open; open && photos_on(open->places))
+    photos_want(open->places, theme::hex(theme::CAMERA_PAGE),
+                [open](auto &&on) { saver_call(on); return saver_open == open && !saver_gone; });
+  if (rt::tiles_seen()) {
+    if (OpenPopup *open = popup_open; open && photos_on(open->places))
+      photos_want(open->places, theme::hex(theme::RAISED), [open](auto &&on) { return popup_call(open, on); });
+    if (OpenCard *open = shown; open && photos_on(open->places))
+      photos_want(open->places, theme::hex(theme::PAGE), [open](auto &&on) { return call(open, on); });
+    for (auto &w : rt::widgets) {
+      if (!w.plugin || !w.tile || w.index >= rt::model.count || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) ||
+          !photos_on(w.plugin->places))
+        continue;
+      Card *card = w.plugin;
+      rt::CardScope look(w);
+      const uint32_t ground = rt::model.tiles[w.index].transparent ? rt::card_ground(w) : rt::card_surface(w);
+      photos_want(card->places, ground, [&w, card](auto &&on) {
+        Making making_it(card, &w);
+        on(*card->tile);
+        return w.plugin == card;
+      });
+    }
+  }
+  // Nothing shows it any more (the saver went, the plugin is at the next photo): what is still on its way is dropped.
+  if (photo_made.job && !photo_made.wanted) {
+    photo_made.job->dropped = true;
+    photo_made = {};
+  }
+}
+
 bool tap_action(size_t index) {
   if (index >= rt::model.count) return false;
   const auto &t = rt::model.tiles[index];
@@ -1870,14 +2183,18 @@ static void build_settings() {
     row.own = own.get();
     store.owns.push_back(std::move(own));
     row.icon = added[i].second->icon.c_str();
+    // In the colour of the Plugins part: a plugin's row is one of its rows, as in the app.
+    row.tone = settings_screen::Tone::plugins;
     row.opens = static_cast<uint8_t>(settings_screen::PLUGINS_PAGE + 1 + i);
     list->push_back(row);
   }
-  // The settings page draws twelve rows at most (settings_screen::draw): a thirteenth plugin's page is out of reach.
-  if (list->size() > 12)
-    ESP_LOGW("plugins", "%u plugins have settings; the settings page lists the first 12", (unsigned) list->size());
+  // A page is a uint8_t of rows and pages beside the plugins' own: past that a plugin's page is out of reach. The pager
+  // shows any number below it (settings_screen::paginate).
+  constexpr size_t MOST = settings_screen::BOARD_PAGE - settings_screen::PLUGINS_PAGE - 1;
+  if (list->size() > MOST)
+    ESP_LOGW("plugins", "%u plugins have settings; the settings page lists the first %u", (unsigned) list->size(), (unsigned) MOST);
   settings_screen::plugin_pages.push_back({screen_text::txt::settings_plugins, list->data(),
-                                           static_cast<uint8_t>(std::min<size_t>(list->size(), 12)), 0, nullptr});
+                                           static_cast<uint8_t>(std::min<size_t>(list->size(), MOST)), 0, nullptr});
   store.rows.push_back(std::move(list));
   for (auto &[plugin, page] : added) {
     auto rows = std::make_unique<std::vector<Row>>();
@@ -1909,6 +2226,7 @@ static void build_settings() {
           if (!item.confirm.empty()) own->confirm = item.confirm.c_str();
           break;
         case Item::INFO: row.kind = Kind::info; break;
+        case Item::GROUP: row.kind = Kind::group; break;
       }
       if (item.kind == Item::CARD) {
         store.cards.push_back({plugin, item.card});
@@ -1925,14 +2243,23 @@ static void build_settings() {
       row.own = own.get();
       store.owns.push_back(std::move(own));
       rows->push_back(row);
-      if (rows->size() == 12 && page->items.size() > 12) {   // what one page draws (settings_screen::draw)
-        ESP_LOGW("plugins", "%s added %u settings rows; the page draws the first 12", plugin->plugin_id(),
+      if (rows->size() == 255 && page->items.size() > 255) {   // a page counts its rows in a uint8_t
+        ESP_LOGW("plugins", "%s added %u settings rows; the page shows the first 255", plugin->plugin_id(),
                  (unsigned) page->items.size());
         break;
       }
     }
+    // The plugin's own summary under its name in the list (0.32), or the rule every page follows.
+    const settings_screen::Own *said = nullptr;
+    if (page->summary) {
+      auto own = std::make_unique<settings_screen::Own>();
+      own->ctx = page;
+      own->text = [](void *c) -> std::string { return static_cast<tessera::SettingsPage *>(c)->summary(); };
+      said = own.get();
+      store.owns.push_back(std::move(own));
+    }
     settings_screen::plugin_pages.push_back({0, rows->data(), static_cast<uint8_t>(rows->size()),
-                                             settings_screen::PLUGINS_PAGE, page->title.c_str()});
+                                             settings_screen::PLUGINS_PAGE, page->title.c_str(), nullptr, said});
     store.rows.push_back(std::move(rows));
   }
 }
@@ -2130,11 +2457,39 @@ lv_color_t card_color() {
 lv_color_t card_color(CardColor color) { return lv_color_hex(theme::surface(face_of(color))); }
 
 
+// A key of a plugin on a tile, a card or a popup (0.31): an object that takes the finger itself, as the keys of Tessera's
+// own tiles, so it lights and what it stands on does not; its tap goes on to the tile, the card or the popup it is on.
+static void key_touch(lv_event_t *event) {
+  auto *part = static_cast<lv_obj_t *>(lv_event_get_current_target(event));
+  if (lv_event_get_code(event) == LV_EVENT_PRESSED) {
+    theme::LookOf look(part);
+    lv_obj_remove_local_style_prop(part, LV_STYLE_BG_COLOR, LV_PART_MAIN | LV_STATE_PRESSED);
+    const lv_color_t rest = lv_obj_get_style_bg_color(part, LV_PART_MAIN);
+    const lv_color_t held = lv_color_hex(theme::pressed(lv_color_to_int(rest)));
+    if (!lv_color_eq(rest, held)) lv_obj_set_style_bg_color(part, held, LV_PART_MAIN | LV_STATE_PRESSED);
+    return;
+  }
+  lv_point_t at;
+  if (rt::finger_at(at) && !lv_obj_hit_test(part, &at)) return;  // the finger slid off it
+  for (lv_obj_t *on = lv_obj_get_parent(part); on; on = lv_obj_get_parent(on))
+    if (lv_obj_has_flag(on, LV_OBJ_FLAG_CLICKABLE)) {
+      lv_obj_send_event(on, LV_EVENT_SHORT_CLICKED, nullptr);
+      return;
+    }
+}
+
 void takes_taps(lv_obj_t *part) {
   using plugin_host::saver_open;
   if (!part) return;
   if (!saver_open || plugin_host::placing != &saver_open->places) {
-    ESP_LOGW("plugins", "ui::takes_taps outside a call of a screensaver: the part takes no tap");
+    if (!plugin_host::placing) {
+      ESP_LOGW("plugins", "ui::takes_taps outside a call of a plugin's tile, card, popup or screensaver: the part takes no tap");
+      return;
+    }
+    lv_obj_add_flag(part, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(part, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+    lv_obj_add_event_cb(part, key_touch, LV_EVENT_PRESSED, nullptr);
+    lv_obj_add_event_cb(part, key_touch, LV_EVENT_SHORT_CLICKED, nullptr);
     return;
   }
   bool taps = false;
@@ -2283,10 +2638,12 @@ void set_picture(lv_obj_t *place, const std::string &url, Fit fit, Turn turn, bo
   if (!p) return;
   const bool contain = fit == Fit::CONTAIN;
   const uint8_t turned = static_cast<uint8_t>(turn);
-  if (p->url == url && p->contain == contain && p->turn == turned && p->mirror == mirror) return;
+  const bool by_shape = fit == Fit::AUTO;
+  if (p->url == url && p->contain == contain && p->by_shape == by_shape && p->turn == turned && p->mirror == mirror) return;
   if (p->url != url) p->told = -1;  // another address: what comes of it is told anew (on_picture)
   p->url = url;
   p->contain = contain;
+  p->by_shape = by_shape;
   p->turn = turned;
   p->mirror = mirror;
   // Another picture: the next round asks for it (the address is in the picture's key), and the place keeps what it
@@ -2323,6 +2680,7 @@ void render(runtime_tiles::Widgets &, const runtime_tiles::Tile &, int, int) {}
 void release(runtime_tiles::Widgets &) {}   // no plugin card is ever made in this build
 theme::Face face(const runtime_tiles::Widgets &) { return {}; }
 void tap(runtime_tiles::Widgets &, int, int) {}
+bool tap_repeats(runtime_tiles::Widgets &, int, int) { return false; }
 void tick_cards(uint32_t) {}
 uint16_t bytes(const std::string &) { return PLACEHOLDER_BYTES; }
 bool pictured(const runtime_tiles::Widgets &) { return false; }
@@ -2346,9 +2704,13 @@ bool saver_backdrop(const std::string &) { return false; }
 void saver_show(lv_obj_t *, const std::string &, const roomy::Text &, int, bool) {}
 void saver_state(const roomy::Text &) {}
 void saver_refresh() {}
+bool wish_read(const runtime_tiles::Tile &, const std::string &, optimistic::Field, std::string &) { return false; }
+bool wish_write(runtime_tiles::Tile &, const std::string &, optimistic::Field, const std::string &) { return false; }
+void wish_shown() {}
 size_t turns_kept() { return 0; }
 void saver_hide() {}
 void saver_picture_want() {}
+void photo_picture_want() {}
 void saver_picture_answer(const std::string &, const std::string &, uint32_t) {}
 bool saver_question(uint32_t) { return false; }
 bool tap_action(size_t) { return false; }

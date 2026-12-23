@@ -10,11 +10,11 @@ The toolbar above the pages holds **Add**, Undo, Redo and **Preview**, and on th
 
 A screen's page says what matters in one look, in two rows with one job each (`ScreenView.vue`, `LayoutView.vue`):
 
-- **The head** says where you are and whether it is well: the screen's name, the tabs **Layout**, **Screen settings**
-  and **Plugins**, one pill for the screen's state, and **Save & send**, the only filled key on the page, which is there
+- **The head** says where you are and whether it is well: the screen's name, the tabs **Layout**, **Screen settings**,
+  **Plugins** and, on a screen with a slot for an SD card, **Storage**, one pill for the screen's state, and **Save & send**, the only filled key on the page, which is there
   only while something is unsaved. Its three parts never lie over each other (`.main-head` in `web/src/styles/app.css`):
   the pill and Save & send take what their words need, the tabs stand in the middle while both sides have room, and the
-  name gives way first. Where the head is under 900 px on a wide page, which is so on a laptop while the inspector is
+  name gives way first. Where the head is under 960 px on a wide page, which is so on a laptop while the inspector is
   open, the tabs are their icons, each with its word as its name and its tip. They are that whether or not something is
   unsaved, so the tabs do not change shape as you type.
 - **The pill** says one thing, the worst that is going on (`headStatus` in `web/src/model/screen-status.ts`): the screen
@@ -259,8 +259,9 @@ It is one design system, in `web/src/model/parts.ts` and `web/src/components/par
 
 | Page | Parts | Address |
 |---|---|---|
-| Settings (`AppSettingsView.vue`, a `PartsPage`) | Updates, Builds, Language & region, Plugins, Home Assistant | `#/settings/<part>` |
+| Settings (`AppSettingsView.vue`, a `PartsPage`) | Updates, Builds, Language & region, Plugins, Layoutbot, Home Assistant | `#/settings/<part>` |
 | A screen's Settings tab (`SettingsTab.vue`, `PartList` and `PartHead` inside the screen's tabs) | Display, Standby & night, Navigation, This board, Help | `?settings=<part>` on the screen's address |
+| A screen's Storage tab (`StorageTab.vue`, docs/STORAGE.md) | Photos, one per plugin that keeps something, Other files | `?storage=<part>` on the screen's address |
 | Events (`EventsView.vue`, a `PartsPage`) | Alerts and Doorbell (fired by an automation), Alarm and Calls (followed by the screens) | `#/events/<part>` |
 
 A part that has nothing on this app or this screen (Language on an add-on without languages, This board on a preview
@@ -318,6 +319,26 @@ What opens over the page stands apart from it, in the light look and the dark on
   key in the phone's dock was not, and its ring, placed in the dock instead, took every tap meant for Add tile and
   Save & send (docs/LAYOUTBOT.md, "On a phone").
 
+### The welcome
+
+The first time the editor opens in a browser it shows what the screens can do, so a new house sees more than a row of
+switches: the welcome tour (`components/WelcomeTour.vue`). A window over the page with a 10-inch screen on the left and
+its words on the right: a welcome, one idea per step (`model/welcome.ts`), and a last step that starts the first screen,
+or the editor in New screen's other way (`#/new-screen?try=preview`), or with screens already closes. Back, Next, the
+dots, the arrow keys and the welcome's chips walk through it; on a phone it is a sheet from the bottom.
+
+- It opens by itself once per browser, as soon as the add-on has answered (`App.vue`), for a new house and for one that
+  updated alike. It counts as seen when it opens (`esp-screens.welcome-seen`), so a reload in the middle of it does not
+  start it again. **Ideas** in the sidebar and the palette open it again (`ui.openWelcome`).
+- The pictures are the firmware's own: `tools/render/welcome.py` names the renders of the 10.1 each idea shows and writes
+  them to `web/src/assets/welcome/` as WebP (its docstring has the recipe). The entities are made up with every feature
+  Home Assistant gives their kind, and covers and camera pictures are photographs free under the Unsplash License
+  (`tools/render/covers.json`, with each photographer), never a record's own artwork. Only the cinema plugin shows real
+  films with their TMDB posters, as it does on a screen. When the firmware draws a card
+  of the tour another way, its picture is rendered and exported again.
+- An idea's words are `editor.welcome.ideas.<id>` (a label, a title, a line, and what it needs). A new idea is an entry
+  in `IDEAS`, its picture in `SHOTS`, and its words in every language.
+
 ## Home and detail pages
 
 Choose any page as Home. Home controls, automatic return and return on standby use that destination. Existing Home settings and entity identifiers stay compatible. The **Back to Home** setting (internally still named "Back to page 1") returns to the configured Home page, and so do the home button in the top bar (the Tessera logo) and a swipe up from the bottom edge; existing entity names and IDs are retained so automations keep working.
@@ -368,7 +389,9 @@ Controls remain an explicit choice in the tile inspector. Increasing height pres
 
 A thermostat's tile says its mode, the temperature it is set to and the room's temperature under its name: "Cool · 19° · Now 22.5°" (firmware 0.68.0, `tile_controls::climate_tile_line`). While the second line is **Automatic**, chips under it choose the parts: **Mode**, **Action** (what it is doing, Home Assistant's `hvac_action`), **Set to** and **Now**. The choice is kept in the tile's second line as `show:` and the parts in that order (`show:mode,now`), and the three parts a thermostat says by itself are stored as nothing at all. A thermostat that is off says Off and, when chosen, the room's temperature. Where the tile's own − and + show the temperature it is set to, the line leaves it out, and a tile too narrow for the whole line drops the room's temperature first, then the mode (`tile_controls::climate_tile_shorter`), so the temperature it is set to stays readable beside a long word for the mode. A screen with older firmware reads `show:` as Automatic and says its own line.
 
-A tile's name and its second line roll by when they are too wide for the tile: LVGL's own circular scroll, after a short reading pause and with a pause each round, each round easing in and out (gently off, quickest midway, slowing to a stop where it began: `marquee_ease`), and they stand still when they fit (firmware dev, `Tile::name_scroll` and `Tile::sub_scroll`, the same `marquee()` a player's title uses). Two switches under Second line turn each off, **Roll a long name** and **Roll a long second line**; only the off choice is stored, as `name_scroll` and `sub_scroll` set to `off` (in the page document `labelScroll` and `subtitleScroll`). Off, the name ends in dots and the second line takes its shorter wording or dots, as before; a line that rolls keeps all its words, so it takes no shorter wording. A big number never rolls: it takes a smaller face. A rolling line ends softly instead of being cut (dev): over a band of about 3 mm at each side the words fade into the card (`marquee_edges`, a gradient in the card's colour drawn over the label), at its end while it waits and at both ends while it rolls, the leading band growing in and out with the roll so no letter pops. A line that stands on a picture of its card (an album cover, a camera, a favourite) keeps its cut, since a band in the card's colour would smear the picture (`on_picture`). A graph on a tile ends the same way: its fill fades towards the bottom and the graph fades in and out at its sides (`extra_draw`, `extra_edges`). A glass of ink shows neither. The editor's mockup rolls them the same way (`MarqueeText`). with the same soft ends A screen with older firmware reads neither option and ends both in dots. `tools/render/run.py <variant> --only marquee` draws a rolling line and name and the same two with their roll off on the host, frame by frame (`marquee-NN.png`, the times in `marquee.txt`), and warns when nothing moved.
+A tile's name and its second line roll by when they are too wide for the tile: LVGL's own circular scroll, after a short reading pause and with a pause each round, each round easing in and out (gently off, quickest midway, slowing to a stop where it began: `marquee_ease`), and they stand still when they fit (firmware dev, `Tile::name_scroll` and `Tile::sub_scroll`, the same `marquee()` a player's title uses). Two switches under Second line turn each off, **Roll a long name** and **Roll a long second line**; only the off choice is stored, as `name_scroll` and `sub_scroll` set to `off` (in the page document `labelScroll` and `subtitleScroll`). Off, the name ends in dots and the second line takes its shorter wording or dots, as before; a line that rolls keeps all its words, so it takes no shorter wording. A big number never rolls: it takes a smaller face. A rolling line ends softly instead of being cut (dev): over a band of about 3 mm at each side the words fade into the card (`marquee_edges`, a gradient in the card's colour drawn over the label), at its end while it waits and at both ends while it rolls, the leading band growing in and out with the roll so no letter pops. A line that stands on a picture of its card (an album cover, a camera, a favourite) keeps its cut, since a band in the card's colour would smear the picture (`on_picture`). A graph on a tile ends the same way: it fades in at its left and out at its right (`extra_edges`). A glass of ink shows neither. Each fade is one line of a pixel a step at its own share (`soft_edge`): a gradient from solid to clear rounds down on the 16 bits a panel takes and left a dark edge (12-09).
+
+A graph on a tile is an illustration of the trend, not the values (12-09): its averages are gentled (a Gaussian one average wide, `graph_picture::place`), a monotone curve runs through them and one even, light tone lies under it, without a fade towards the bottom, which 16 bits show as bands. A board with PSRAM draws it as a picture of its own, the curve computed between pixels and every pixel mixed by how much the line and the area cover it (`graph_picture.h`, drawn again only when its points, size or colours change); a board without (the CYD) draws the same curve with LVGL's line through rounded points a few pixels apart, and leaves the picture's code out. The open card's graph is the values themselves: a monotone curve through every average, nothing gentled. `tools/render/graph_study.py` draws the graphs before and now in RGB565, as the glass does. The editor's mockup rolls them the same way (`MarqueeText`). with the same soft ends A screen with older firmware reads neither option and ends both in dots. `tools/render/run.py <variant> --only marquee` draws a rolling line and name and the same two with their roll off on the host, frame by frame (`marquee-NN.png`, the times in `marquee.txt`), and warns when nothing moved.
 
 The layout measures the available content rectangle, active fonts and physical touch sizes. Optional text gives way before touch targets. A control group that cannot fit an unusually dense custom grid is left in the detail view instead of drawing overlapping buttons. Source artwork is cropped, dimmed and rounded by the add-on at exactly the tile's pixels, one picture per tile (docs/CAMERA.md, "A picture per tile"), and each picture is bounded by the size cap on its own; a missing or changed picture returns to the normal tile palette. The editor fetches prepared pixels through its relative Ingress API, never a Home Assistant token or source URL.
 
@@ -511,6 +534,42 @@ did "the feed is no longer fresh" or "every card drawn" appear, while the log ke
 minute, among them the camera tile's stream starting again about a quarter of a second after it was asked). Before the
 change, the same restart on the same board logged "no longer fresh (... transfer active/not begun ...)" and every card
 drawn twice.
+
+## An answer that does not come
+
+Every message of a session waits at most 5 seconds for the screen's answer (`ANSWER_TIMEOUT_SECONDS`). On a lossy link
+one message or one answer is lost now and then, and a layout is dozens of messages, so a lost one must not start it over:
+
+- **The same packet goes out once more**, with the same sequence number (`Sender._packet`). A screen that took the first
+  one answers `Packet::duplicate` without doing it again. A hello is never sent twice, so a screen that is gone costs no
+  second wait.
+- **When that fails too**, the session ends and the next pass opens a new one (`Sender.timed_out`). What the screen said
+  it can do stays, and so do the values it acknowledged (`held`). If the new session's begin finds the same layout active,
+  only the values without an answer go out; the bars always do. A screen that restarted holds no layout, so it gets all
+  of it. Any other failure, or a screen Home Assistant says is offline, forgets the values.
+
+`tests/test_page_delivery.py` proves both, with lost messages and lost answers.
+
+## A value alone
+
+Every message to a screen is an action in Home Assistant (`esphome.<node>_screen_message`), and Home Assistant's
+recorder keeps every action with its data for as long as it keeps its history (ten days unless set otherwise). Its
+settings can only leave out every action at once, which also takes the logbook's "triggered by action" from every other
+one. So the add-on keeps what it sends small and rare, in two ways.
+
+- **A tile drawn from sensors is paced** (`screen_manager/app/value_pace.py`), each tile and each page's top bar with a
+  beat of five seconds of its own. One that sent nothing for five seconds goes at once, so a jump shows straight away.
+  One drawn anew within its beat only because sensors changed keeps what it sent, and is drawn with their last values
+  when its beat comes. A card drawn from several sensors, such as the energy card, has one beat however many of its
+  sensors take turns. A change of anything a finger controls is never paced. `tests/test_value_pace.py` proves it.
+- **A sensor whose state alone changed goes as op `value`** to a screen whose hello names `short_values`:
+  `{"op": "value", "i": 3, "entity": "sensor.power", "state": "512"}`, with `icon` when that changed too. Its name,
+  attributes, extras and day of history stay on the screen as the last state message left them. The add-on sends it
+  only when the screen acknowledged that last state message (`page_delivery.short_value`). After an answer that did not
+  come, the whole state goes. When anything else changed (the history every five minutes, a second line), the whole
+  state goes too. A lamp, a switch or anything else a finger controls always goes whole, with what its wish waits for
+  (docs/OPTIMISTIC.md). A screen without the feature gets every value whole, as before.
+  `tests/test_page_delivery.py` proves it. The screen takes it in `page_receiver.cpp`.
 
 ## Storage and recovery
 

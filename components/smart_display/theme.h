@@ -19,6 +19,8 @@
 #if __has_include("esphome/core/defines.h")
 #include "esphome/core/defines.h"  // the modules this board has (SD_MOD_SECTIONS), and USE_HOST
 #endif
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -124,6 +126,17 @@ enum Role : uint8_t {
   ENERGY_DEVICE_3,
   ENERGY_DEVICE_4,
   ENERGY_REST,           // Other and Untracked consumption: Home Assistant's --state-unavailable-color
+  // ---- the energy history (module energy_history, docs/ENERGY_HISTORY.md): a device's colour, Home Assistant's chart
+  // palette (--color-1 ... --color-9 of color.globals.ts) by the device's place in the Energy settings, in both looks
+  CHART_1,
+  CHART_2,
+  CHART_3,
+  CHART_4,
+  CHART_5,
+  CHART_6,
+  CHART_7,
+  CHART_8,
+  CHART_9,
   // ---- the weather card's two-tone icons (its week, weather_chart.h): a cloud in front, a second cloud behind it, as Home
   // Assistant's own weather pictures draw them; a sun, drops and flakes keep their condition colours
   WEATHER_CLOUD,
@@ -137,10 +150,37 @@ enum Role : uint8_t {
   BAUHAUS_BLUE,
   BAUHAUS_BLACK,
   BAUHAUS_CREAM,
+  // ---- the clock library's own (module clock_faces, docs/CLOCK_FACES.md): the LCD face's grey-green glass, its digits
+  // and the segments they leave unlit, and the one gold dot of the face with one dot. The same in both looks: a
+  // watch's glass is not the screen's.
+  CLOCK_LCD,
+  CLOCK_LCD_INK,
+  CLOCK_LCD_GHOST,
+  CLOCK_GOLD,
+  // The Progress Pride flag (Daniel Quasar, 2018), for the Pride face, the same in both looks: its six stripes and the
+  // five colours of its chevron.
+  PRIDE_RED,
+  PRIDE_ORANGE,
+  PRIDE_YELLOW,
+  PRIDE_GREEN,
+  PRIDE_BLUE,
+  PRIDE_VIOLET,
+  PRIDE_BLACK,
+  PRIDE_BROWN,
+  PRIDE_LIGHT_BLUE,
+  PRIDE_PINK,
+  PRIDE_WHITE,
   // ---- a light's presets (module light_presets): the brightness on a preset's disc, dark on a pale disc and white on a
   // deep one. The disc is the light's own colour, so these stay the same in both looks.
   PRESET_INK_DARK,
   PRESET_INK_LIGHT,
+  // ---- what lies over a cover drawn as a window (cover_view_lvgl.h): its round handle and the line where it goes, the
+  // chevrons in the handle, the soft shade under them, and a curtain's rings. Home Assistant's own handle.
+  COVER_KNOB,
+  COVER_MARK,
+  COVER_SHADE,
+  COVER_RING,
+  COVER_RING_DRAWN,
   // ---- an instrument (plugin API 0.27): a face that stays dark in both looks, as a radar scope, a night sky or a
   // gauge's dial does, so what is lit on it reads the same by day and by night. Its ground, the lines on it (rings,
   // a grid), its words, its quieter words and the one thing it lights (a sweep, the chosen mark).
@@ -156,6 +196,15 @@ enum Role : uint8_t {
   // mode, and its title, icon and summary in that panel's ink. The dark values land on one step of an RGB565 panel.
   SECTION_CONTRAST,
   SECTION_CONTRAST_INK,
+  // The discs of the settings' parts (settings_screen.h, the menu): the app's tones for the same parts (--tone-* in
+  // web/src/styles/tokens.css, PART_LOOK in web/src/model/settings-parts.ts), the same in both looks as the app has
+  // them. The glyph on a disc is ON_ACCENT. On paper a disc is ink with its glyph left open.
+  PART_DISPLAY,
+  PART_STANDBY,
+  PART_NAVIGATION,
+  PART_SCREEN,
+  PART_EXTRAS,
+  PART_PLUGINS,
   ROLE_COUNT
 };
 
@@ -245,6 +294,15 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* ENERGY_DEVICE_3 */          {0xB54C9D, 0xB54C9D},
   /* ENERGY_DEVICE_4 */          {0x5BD0CC, 0x5BD0CC},
   /* ENERGY_REST */              {0xBDBDBD, 0x707070},  // dark: #6F6F6F on the panel's grey step
+  /* CHART_1 */                  {0x4269D0, 0x4269D0},
+  /* CHART_2 */                  {0xF4BD4A, 0xF4BD4A},
+  /* CHART_3 */                  {0xFF725C, 0xFF725C},
+  /* CHART_4 */                  {0x6CC5B0, 0x6CC5B0},
+  /* CHART_5 */                  {0xA463F2, 0xA463F2},
+  /* CHART_6 */                  {0xFF8AB7, 0xFF8AB7},
+  /* CHART_7 */                  {0x9C6B4E, 0x9C6B4E},
+  /* CHART_8 */                  {0x97BBF5, 0x97BBF5},
+  /* CHART_9 */                  {0x01AB63, 0x01AB63},
   /* WEATHER_CLOUD */            {0xB0BEC5, 0xCFD8DC},
   /* WEATHER_CLOUD_BACK */       {0x90A4AE, 0x78909C},
   /* CLOCK_HAND */               {0xFFFFFF, 0xFFFFFF},
@@ -253,8 +311,28 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* BAUHAUS_BLUE */             {0x2B4E9B, 0x284783},
   /* BAUHAUS_BLACK */            {0x1D1D1B, 0x0B0B0B},
   /* BAUHAUS_CREAM */            {0xF2EBDD, 0x1A1A19},
+  /* CLOCK_LCD */                {0x9FA892, 0x9FA892},
+  /* CLOCK_LCD_INK */            {0x1E2418, 0x1E2418},
+  /* CLOCK_LCD_GHOST */          {0x929B85, 0x929B85},
+  /* CLOCK_GOLD */               {0xB8913A, 0xB8913A},
+  /* PRIDE_RED */                {0xE40303, 0xE40303},
+  /* PRIDE_ORANGE */             {0xFF8C00, 0xFF8C00},
+  /* PRIDE_YELLOW */             {0xFFED00, 0xFFED00},
+  /* PRIDE_GREEN */              {0x008026, 0x008026},
+  /* PRIDE_BLUE */               {0x004DFF, 0x004DFF},
+  /* PRIDE_VIOLET */             {0x750787, 0x750787},
+  /* PRIDE_BLACK */              {0x000000, 0x000000},
+  /* PRIDE_BROWN */              {0x613915, 0x613915},
+  /* PRIDE_LIGHT_BLUE */         {0x74D7EE, 0x74D7EE},
+  /* PRIDE_PINK */               {0xFFAFC8, 0xFFAFC8},
+  /* PRIDE_WHITE */              {0xFFFFFF, 0xFFFFFF},
   /* PRESET_INK_DARK */          {0x1B1B1B, 0x1B1B1B},
   /* PRESET_INK_LIGHT */         {0xFFFFFF, 0xFFFFFF},
+  /* COVER_KNOB */               {0xFFFFFF, 0xF2F4F6},
+  /* COVER_MARK */               {0x5F6A74, 0x3A4149},
+  /* COVER_SHADE */              {0x000000, 0x000000},
+  /* COVER_RING */               {0x77828C, 0x6A747D},
+  /* COVER_RING_DRAWN */         {0xA9B2BA, 0x97A1AA},
   /* INSTRUMENT */               {0x0E1621, 0x0B1119},
   /* INSTRUMENT_LINE */          {0x2A3A4C, 0x243243},
   /* INSTRUMENT_INK */           {0xEEF3F8, 0xDADFE5},
@@ -263,6 +341,12 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* SECTION */                  {0xF4F4F4, 0x101010},
   /* SECTION_CONTRAST */         {0x202020, 0xE0E0E0},
   /* SECTION_CONTRAST_INK */     {0xF0F0F0, 0x181818},
+  /* PART_DISPLAY */             {0xE48629, 0xE48629},
+  /* PART_STANDBY */             {0x3F51B5, 0x3F51B5},
+  /* PART_NAVIGATION */          {0x518C43, 0x518C43},
+  /* PART_SCREEN */              {0xB1345C, 0xB1345C},
+  /* PART_EXTRAS */              {0x00838F, 0x00838F},
+  /* PART_PLUGINS */             {0xF1C447, 0xF1C447},
 };
 
 // ---- Ink: a glass that prints (docs/PAPER.md, "Ink")
@@ -294,6 +378,24 @@ constexpr uint32_t ink_value(Ink ink, bool in_dark) {
 constexpr uint32_t lightness(uint32_t color) {
   return ((color >> 16 & 0xFF) * 299 + (color >> 8 & 0xFF) * 587 + (color & 0xFF) * 114) / 1000;
 }
+// WCAG's contrast between two colours, 1 to 21 (its relative luminance, sRGB): what a word on a coloured key needs to
+// read. 3 is its rule for large or bold words, 4.5 for small ones.
+inline float luminance(uint32_t color) {
+  float out = 0;
+  const float weights[3] = {0.2126f, 0.7152f, 0.0722f};
+  for (int i = 0; i < 3; ++i) {
+    const float c = float(color >> (16 - 8 * i) & 0xFF) / 255.0f;
+    out += weights[i] * (c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f));
+  }
+  return out;
+}
+// A button's key drawn strong (docs/BUTTON.md): bold, or pure white or pure black, which are always themselves; a
+// colour below 0 is the neutral key.
+constexpr bool cap_strong(int32_t color, bool bold) { return color >= 0 && (bold || color == 0xFFFFFF || color == 0); }
+inline float contrast(uint32_t a, uint32_t b) {
+  const float x = luminance(a), y = luminance(b);
+  return (std::max(x, y) + 0.05f) / (std::min(x, y) + 0.05f);
+}
 // The tone nearest a colour: what a role prints as when nothing below says otherwise. Near white is the paper and near
 // black the ink, so a page of #E7E7E7 is clean paper and not paper with a dot in every sixteenth place.
 constexpr uint32_t nearest_ink(uint32_t color) {
@@ -315,6 +417,9 @@ inline constexpr InkOf INKS[] = {
   {BUTTON_DARK, Ink::INK}, {BUTTON_DARK_PRESSED, Ink::INK}, {ON_ACCENT, Ink::PAPER}, {KNOB, Ink::PAPER},
   // A key that is on is a disc of ink with its glyph left open, as a tile that is on is.
   {KEY_ON, Ink::INK}, {KEY_ON_ICON, Ink::PAPER},
+  // A part's disc in the settings' menu is ink with its glyph left open, whatever the app's tone of that part.
+  {PART_DISPLAY, Ink::INK}, {PART_STANDBY, Ink::INK}, {PART_NAVIGATION, Ink::INK}, {PART_SCREEN, Ink::INK},
+  {PART_EXTRAS, Ink::INK}, {PART_PLUGINS, Ink::INK},
   // What carries a glyph, a word or a knob is paper, never a raster: a glyph on a raster falls away into it (seen on
   // the Sticky, 2026-11-27: the - and + of a thermostat). Its shape comes from a rim of ink (rimmed, below).
   {TRACK, Ink::PAPER}, {TOGGLE_OFF, Ink::PAPER}, {SWITCH_OFF, Ink::PAPER}, {PANEL_TOGGLE_OFF, Ink::PAPER},
@@ -326,6 +431,11 @@ inline constexpr InkOf INKS[] = {
   {SUN_PATH, Ink::INK}, {CAMERA_NOTE, Ink::PAPER}, {GRID, Ink::SOFT}, {SPINNER_TRACK, Ink::SOFT}, {HISTORY_OFF, Ink::SOFT},
   // Not there: the darker tone, a glyph or a mark that still shows but does not read as ink.
   {OFF, Ink::FIRM}, {TICK, Ink::FIRM},
+  // The battery's share of the house beside the sun's: both colours are nearest the light grey, so a bar of the energy
+  // history and its legend could not tell them apart (the sun stays light, the grid the darker tone, the battery ink).
+  {ENERGY_BATTERY_OUT, Ink::INK},
+  // The LCD face is paper with digits of ink, its unlit segments the lighter tone; the one dot is ink.
+  {CLOCK_LCD, Ink::PAPER}, {CLOCK_LCD_INK, Ink::INK}, {CLOCK_LCD_GHOST, Ink::SOFT}, {CLOCK_GOLD, Ink::INK},
 };
 
 // The grounds that are paper on paper and would be no shape there without a line around them: a key, a track, an empty
@@ -517,6 +627,30 @@ constexpr uint32_t PARTLY_CLOUDY = 0x7E9BB5, CLOUDY = 0x78909C, NIGHT_SKY = 0x5C
 // Warnings and good news drawn on a card: a low battery, the analog clock's second hand; charging.
 constexpr uint32_t ALARM = 0xE53935, CHARGING = 0x43A047;
 }  // namespace ha
+// ---- The view behind a cover and what hangs before it (module cover_window, docs/COVERS.md): a picture's colours, the
+// same in both looks; a dark look only dims the day (palette() in module_cover_window.cpp). The sky, the grass, the
+// metal and the plain cloth keep to the tones of Home Assistant's own cover drawing (its frontend's
+// cover-drawing-styles.ts); the cloth of the drawn style is the purple of every cover here. By day, at dusk, at night.
+namespace scene {
+struct View { uint32_t high, low, far, near, orb, cloud, road; };
+constexpr View DRAWN[] = {{0x7CC0F2, 0xDDF1FD, 0xC3E2BA, 0xA3CF96, 0xFFF3C4, 0xFFFFFF, 0xDDDBD6},
+                          {0x6573B8, 0xFBC796, 0x86799F, 0x645F86, 0xFFE3B0, 0xFBE3D4, 0xB79AA6},
+                          {0x1A2140, 0x2C5490, 0x24375C, 0x1B2A48, 0xF2F4F6, 0xFFFFFF, 0x3A4460}};
+constexpr View SEEN[] = {{0x5CA8E8, 0xE4F1F8, 0x5C8F55, 0x8FBF6A, 0xFFF8E2, 0xFFFFFF, 0xCFCBC4},
+                         {0x5E6CA8, 0xFFB877, 0x4B4468, 0x5A5568, 0xFFDCA0, 0xFFDCC4, 0x9A8C93},
+                         {0x0B1430, 0x2C5490, 0x10182A, 0x141E30, 0xF2F4F6, 0xFFFFFF, 0x2A3040}};
+constexpr uint32_t FRAME = 0xF8F7FA, FRAME_LOW = 0xCACBD2, FRAME_DARK = 0x4A4B54, FRAME_DARK_LOW = 0x34353D;
+constexpr uint32_t ROD = 0x6F7A84, ROD_LIGHT = 0xA9B2BA, ROD_DARK = 0x4A535B;   // its metal
+constexpr uint32_t PLASTER = 0xE4E3E1, PAINT = 0xFAFAF9, STEEL = 0x9AA5B0, CLOTH = 0xE4E0D8, CANVAS = 0xF5F5F5;
+constexpr uint32_t GATE = 0x7B858E, ALUMINIUM = 0xB9BEC3, DOOR = 0xEFEFED;
+constexpr uint32_t LAMP = 0xFFC978;  // a lit window far away at night
+constexpr uint32_t UNLIT = 0x000000, BRIGHT = 0xFFFFFF;  // what a colour is mixed with in shade and in light
+}  // namespace scene
+// The cloth of a cover in one of the named colours: the button's full colour, a little quieter, as a dyed cloth is.
+inline uint32_t fabric(const std::string &name) {
+  for (const auto &s : KEY_SWATCHES) if (name == s.name) return mix(name == "purple" ? ha::PURPLE : s.key, 0x8A8A8A, 214);
+  return 0;
+}
 
 // ---- Home Assistant's colours on their way to the glass: state(), foreground(), tint() and icon() are parts
 // (theme_parts.h), since a glass of ink has none of them as a colour.
@@ -537,10 +671,11 @@ inline uint32_t temperature(float celsius) {
 }
 
 constexpr uint32_t STATE_OFF = ha::GREY;
-// The soft area under a graph line: a fifth of the line's colour in light; less over graphite, where the same share
-// turns a large brown or purple block. The same on every glass: where a glass has no shade it is a raster with
-// nothing on it.
-inline uint8_t fill_opacity() { return dark ? 38 : 51; }
+// The soft area under a graph line: an even, light tone, about an eighth of the line's colour in light and a tenth
+// over graphite, where a larger share turns a large brown or purple block. Even, without a fade: in the 16 bits a
+// panel takes, a fade this faint is a few steps of colour, and those read as bands (12-09). The same on every glass:
+// where a glass has no shade it is a raster with nothing on it.
+inline uint8_t fill_opacity() { return dark ? 25 : 34; }
 
 }  // namespace theme
 
@@ -663,6 +798,13 @@ inline void area_under(lv_layer_t *layer, lv_color_t tone, lv_opa_t opa, lv_valu
     dsc.p[2] = ay < by ? lv_point_precise_t{ax, by} : lv_point_precise_t{bx, ay};
     lv_draw_triangle(layer, &dsc);
   }
+}
+// The same on a ground of one colour (a card): the share is mixed into the ground first, so the stretch is an even
+// tone. Two triangles at a share blend their soft pixels twice where they meet, a seam at every stretch, and on a dark
+// card the seams of a graph read as stripes (12-09, tools/render/graph_study.py).
+inline void area_under(lv_layer_t *layer, lv_color_t tone, lv_opa_t opa, lv_color_t ground, lv_value_precise_t ax,
+                       lv_value_precise_t ay, lv_value_precise_t bx, lv_value_precise_t by, lv_value_precise_t base) {
+  area_under(layer, opa < LV_OPA_COVER ? lv_color_mix(tone, ground, opa) : tone, LV_OPA_COVER, ax, ay, bx, by, base);
 }
 
 // A part on an object: its ground, how much of it shows, and on a glass of ink the line around it, or none. On a

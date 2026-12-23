@@ -1,0 +1,20 @@
+{
+  "base": "628f8a4137c3e0d019b2f8a54604755fbb3a6ffd",
+  "local_04123": "788145c56c34e46f41fdf7a1c23bb8d3fdb2ce12",
+  "official_commit": "f4f30b3d0f4e85e82401521c24e67c83370490bd",
+  "official_tag": "screens-v0.4.124",
+  "official_version": "0.4.124",
+  "store_version": "0.4.124.1",
+  "fork_default_commit": "7fedd8509aa0a653bdfe4542b7ec194c8eff7d22",
+  "fork_default_branch": "main",
+  "publication_allowed": false,
+  "upstream_merge_method": "prior private candidate applied exact official delta; official release is not local HEAD ancestor",
+  "history": "private fetch depth 256 for fixed official tag and Fork main; repository remains shallow; only observed positive ancestry is asserted",
+  "version_ordering": "proposed only; native Supervisor comparator not yet verified",
+  "release_metadata_sha256": "5c481ff0b9589aba0c58110b78c2808d114e496fa888eff3c203eadc0afcef30",
+  "source_predecessor": "eb12fe7bc6b163a5e6c70269ff48a7b05d1bd7f6",
+  "firmware_policy": null,
+  "automatic_firmware_held": true,
+  "workflow_discovery": "disabled locally; original bytes retained outside workflows directory",
+  "startup_acceptance": "finite synthetic owner tests only; full no-OTA startup NOT_PROVED"
+}

@@ -1,5 +1,10 @@
 # Builds: one line for everything that builds
 
+> Private Store distribution: automatic firmware/ref restoration/resume/nightly/bridge
+> work is held and new firmware source preparation refuses without approved policy.
+> The upstream behavior below is retained provenance, not authority to publish or
+> perform firmware operations. See PRIVATE_STORE_RELEASE.md and test_store_source_policy.py.
+
 Tessera Screen Manager builds one firmware at a time. Everything that builds a screen's firmware waits its turn in one
 line: a firmware update (one screen, Update all, the nightly round), a plugin build, New screen, and Firmware & USB with
 its YAML check. Nothing is refused because something else builds. It waits, and the editor says what it waits for.
@@ -115,6 +120,11 @@ its plugins file already holds the plugins, so `Plugins.settle` queues the same 
 address, at the start (`resume_after_start`) and whenever the editor asks. The record is marked `resumed`; a build that is
 cut off a second time, or a screen still without an address ten minutes after the start (`RESUME_WAIT`), counts as failed
 (`interrupted`), with the log it wrote until then.
+
+A build installs at the screen's address (`Updater.resolve`): its IP address sensor, else an address typed in for an
+update, else the host Home Assistant's ESPHome integration reaches it at (`Manager.entry_host`, from
+`.storage/core.config_entries`). The last one is for a screen without the Wi-Fi sensor, such as one on Ethernet
+(GitHub #551).
 
 A build names its log by that key (`log` in the line), and so does a plugin that did not build (`log` on a failed plugin,
 `failed_update.log` on an update the screen went back from). `GET api/firmware/logs` lists the kept logs, newest first,

@@ -254,6 +254,7 @@ takes 1.8 to 2.0 s and a partial one 0.70 s.
 | and never later than a most after the finger | `finger_most_ms`, 400 ms |
 | A finger that stays down is shown where it is | `down_most_ms`, after 1.5 s |
 | A hold lets go by itself | `hold_most_ms`, after 10 s |
+| A render on its way holds the print | `coming_most_ms`, at most 500 ms |
 | Past this the next print is whole, rest or no rest | `must_area`, thirty glasses |
 | An answer that drew this much of the glass in one round is printed whole | `view_area`, nine tenths |
 | A panel without a partial refresh gathers longer | `poster()`: a quiet of 3 s, a most of 15 s |
@@ -273,6 +274,12 @@ takes 1.8 to 2.0 s and a partial one 0.70 s.
 - **A finger's answer does not wait for the quiet of a burst.** It prints as soon as the drawing has stood still for a
   few frames, so a short fade ends before its print and never is one. Home Assistant's confirmation a moment after the
   tap is still the finger's. A key's press counts as a finger that lifted.
+- **An answer on its way is in its own print.** Many changes reach the glass through a render the screen asks for
+  and makes a moment later (`ui_refresh` in `packages/core.yaml` gathers for 100 ms), which is later than the
+  short still of an answer. While one is on its way nothing prints (`glass_moment::coming`), and once it is made
+  what waits stands still from then for the frame that draws it. Without it a print could leave before the render
+  of the tap it answered, and the tick on a to-do list came only with the next print or the next tap (a reTerminal
+  Sticky, 2026-12-04).
 - **Nothing prints while the panel refreshes.** What is drawn meanwhile waits and prints once the panel is free.
 - **Something that is only whole at its end prints once.** While a hold is on (a layout on its way, a page being
   built) nothing prints; a hold that never ends lets go by itself.
@@ -297,7 +304,9 @@ takes 1.8 to 2.0 s and a partial one 0.70 s.
   settings, a colour card, an alert that comes or goes, the Dock. Once for each finger: a card that builds itself
   again when its data arrives a moment later prints as a part. By its size alone nothing is whole, since a picture
   that fills the glass and comes again by itself is a stream, and a flash every time it comes is what the rule above
-  is there to prevent.
+  is there to prevent. So a card that answers a finger in place paints only what changed: a view of its own that
+  painted all of itself again for a tick (the to-do list's full screen) was printed whole for every tick
+  (`calendar_card::changed`, docs/TODO.md "Ticking").
 - **An answer keeps its place while the panel is busy.** A whole refresh takes two seconds. What a finger asked for
   meanwhile (a tile tapped right after a page turned) is drawn at once and prints the moment the panel is free; it
   does not wait for a stream's turn.
@@ -322,7 +331,8 @@ takes 1.8 to 2.0 s and a partial one 0.70 s.
   forgotten, since it was drawn in the other inks and the theme draws the whole glass again, and the first print
   by the new rules is a whole one.
 
-How the firmware tells it: the board's touch listener says when a finger lands and lifts and a page key says it was
+How the firmware tells it: `ui_refresh` says when a render is asked for and when it is made
+(`glass_moment::coming`); the board's touch listener says when a finger lands and lifts and a page key says it was
 pressed (`glass_moment::finger`, `glass_moment::key`, in `packages/core.yaml` and `features/page-keys.yaml`), and the
 paper glass says after every round of LVGL's drawing that drew something how many per mille of the glass it changed.
 The standby says
@@ -394,7 +404,7 @@ own. On a still glass it does not run:
 An animation that keeps time for something, such as a key held long enough, is not motion and is started with LVGL's
 own call. Whatever else draws again by itself, once a frame or once a second, asks `screen_motion::still()` and leaves
 it: a clock's second hand, the dots that travel on the energy card, the stripe of a cover on its way, a screensaver's
-photo that moves and the drift of its clock face, the glow at the edge of a page, the bars of a doorbell's Talk, and
+photo that moves, the glow at the edge of a page, the bars of a doorbell's Talk, and
 the fade of a card after a press, which is its own colour again at once.
 
 ### What counts time
@@ -451,7 +461,14 @@ filled column is one calm shape, which is what a glass of ink is best at.
   at the left and plus at the right of one lying down, minus at the bottom and plus at the top of one standing up. A
   key is as thick as the control, so keys and room stand in one line with the same corners, and a sixth of the
   control's length, never less than a finger needs or more than the control is thick. A thin control, the slider
-  under a tile's name, is the room alone. A range that counts down lies the other way round, as LVGL draws it.
+  under a tile's name, is the room alone.
+- **A range that runs back** (a blind's position, which hangs from the top) lies the other way round and fills from
+  its lowest value, as LVGL fills it on a lit glass: an open blind is an empty level on its tile and on its card. Counted from the range's first end, the card
+  of an open blind was full (seen on the Sticky, 2026-12-03).
+- **A fill that counts down.** A blind's position fills by how far it is closed and counts how far it is open, as Home
+  Assistant's slider does (`inverted`: there the arrow keys up and right are always more open). Its maker says so
+  (`still_glass::counts_down`), and plus opens and minus closes everywhere, each at the end its step goes to: plus at
+  the top of one standing up, at the left of one lying down.
 - **What a tap picks.** A place in the room picks its step. The first quarter of the first step, and anything before
   it, picks none, so a control without keys can still be set to nothing. A finger that drifted off an end still means
   that end.
@@ -459,7 +476,9 @@ filled column is one calm shape, which is what a glass of ink is best at.
   start: a lamp at 3 % is on and shows one step. A slider whose maker draws neither its fill nor its knob (a lamp
   that is off keeps its last level under parts that are not shown) is an empty level.
 - **A key takes one step**, to the next whole step that way and never past an end. From between two steps (Home
-  Assistant says 71 %) up goes to 80 and down to 70, not past it to 60. The last step down is nothing. A key steps
+  Assistant says 71 %) up goes to 80 and down to 70, not past it to 60. A value within 0.8 % of the range from a step stands on that
+  step: a lamp has 256 levels, so 90 % goes out as 230 and comes back as 90.2 %, and a step down from there was 90 %
+  again (seen on the Sticky, 2026-12-03). The last step down is nothing. A key steps
   from the value the finger found, however long it is held.
 - **What listeners hear.** The level's own values, never one between two steps, and never the same one twice. A value
   the firmware sets, from Home Assistant, shows as it is.
@@ -503,7 +522,7 @@ A glass that keeps its picture without a light has no dark (`screen_standby.h`, 
   A clock face there is paper with everything on it in ink, or the other way round in its dark look
   (`module_clock_faces.cpp`, `ink()`; the digital clock in `saver_lvgl.h`): a pale face would be a raster over the
   whole glass, and a white hand with a pale rim next to nothing. Its hands are solid with a rim of the face's tone,
-  it has no seconds hand, and it does not drift. A face with hands starts without its minute hand here: it shows its
+  it has no seconds hand. A face with hands starts without its minute hand here: it shows its
   hour hand alone and is printed again every ten minutes, not every minute (`still_glass.h`, `CLOCK_STEP_MINUTES`
   and `clock_minute`). That is the face's own option, Minute hand in the editor, which is off to start with on a
   glass of ink and on everywhere else (docs/SCREENSAVER.md); the clock in numbers keeps its minutes. On Bauhaus the school's black is ink, its cream paper and its

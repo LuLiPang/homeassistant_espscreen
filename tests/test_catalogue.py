@@ -42,7 +42,7 @@ class Generated(unittest.TestCase):
         self.assertEqual((ROOT / 'web/src/model/catalogue.json').read_text(), (ROOT / 'screen_manager/app/catalogue.json').read_text())
 
     def test_the_files_are_the_list_of_types_and_home_assistant_adds_none(self):
-        # Home Assistant has many more types (valve, humidifier, water_heater, ...): none of them is a tile without a file.
+        # Home Assistant has many more types (valve, siren, lawn_mower, ...): none of them is a tile without a file.
         self.assertEqual(set(self.normalise()['domains']), {path.stem for path in (ROOT / 'catalogue').glob('*.yaml') if not path.name.startswith('_')})
         self.assertNotIn('valve', catalogue.DOMAINS)
         self.assertEqual(set(self.facts['domains']), set(catalogue.DOMAINS) - {'screen'})
@@ -274,6 +274,10 @@ class Screens(unittest.TestCase):
         self.assertEqual(gate('camera.a', display='live'), [(0, 2, 57), (0, 2, 77)])
         # The dial draws as the digital clock on older firmware: it asks for none (`else`).
         self.assertEqual(gate('screen.clock', display='dial'), [(0, 2, 14)])
+        # The clock library's faces (docs/CLOCK_FACES.md): a screen without clock_library draws the face named in `else`.
+        self.assertEqual(catalogue.drawn_display('screen', 'fan', ['clock_faces']), 'dial')
+        self.assertEqual(catalogue.drawn_display('screen', 'stack', []), 'digital')
+        self.assertEqual(catalogue.drawn_display('screen', 'pride', ['clock_library']), 'pride')
         self.assertEqual(gate('light.a'), [])
 
 

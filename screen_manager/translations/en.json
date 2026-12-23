@@ -159,6 +159,13 @@
       "this_screen": "This screen",
       "extras": "Extras",
       "display": "Display",
+      "standby_night": "Standby & night",
+      "navigation": "Navigation",
+      "standby": "Standby",
+      "standby_after_time": "Standby after {time}",
+      "no_standby": "No standby",
+      "night_from_to": "Night {start} to {end}",
+      "home_after_time": "Back to Home after {time}",
       "microphone": "Microphone",
       "media_player": "Volume",
       "volume": "Volume",
@@ -225,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Tap to open",
+      "tap_again": "Tap again",
       "page": "Page {n}",
       "refused": "Refused",
       "command_sent": "Command sent...",
@@ -532,6 +540,12 @@
         "vertical": "Vertical",
         "horizontal": "Horizontal"
       },
+      "climate_row": {
+        "fan_mode": "Fan mode",
+        "swing_mode": "Swing mode",
+        "mode": "Mode",
+        "operation_mode": "Operation mode"
+      },
       "alarm": {
         "disarmed": "Disarmed",
         "armed_home": "Armed home",
@@ -594,6 +608,15 @@
         "idle": "Idle",
         "off": "Off"
       },
+      "water_heater": {
+        "off": "Off",
+        "electric": "Electric",
+        "gas": "Gas",
+        "heat_pump": "Heat pump",
+        "eco": "Eco",
+        "performance": "Performance",
+        "high_demand": "High demand"
+      },
       "today": "Today",
       "weather_view": {
         "daily": "Daily",
@@ -635,6 +658,43 @@
       "other": "Other",
       "untracked": "Untracked",
       "no_power": "No power sensors in Home Assistant's energy settings"
+    },
+    "energy_history": {
+      "usage": "Usage",
+      "devices": "Devices",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month",
+      "year": "Year",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "this_week": "This week",
+      "last_week": "Last week",
+      "this_month": "This month",
+      "this_year": "This year",
+      "self_consumed": "Self-consumed",
+      "exported": "Exported",
+      "average": "Average",
+      "highest": "Highest",
+      "inside": "1 device | {n} devices",
+      "empty": "No data for this period",
+      "storage": "Storage",
+      "charged": "Charged",
+      "discharged": "Discharged",
+      "discharged_short": "discharged",
+      "charging": "charging",
+      "discharging": "discharging",
+      "full_at": "full at {time}",
+      "empty_at": "empty at {time}",
+      "of": "{stored} of {capacity}",
+      "from_sun": "From the sun",
+      "from_grid": "From the grid",
+      "to_home": "To the house",
+      "to_grid": "To the grid",
+      "covered": "Covered {percent} of your use",
+      "cycles": "Cycles",
+      "efficiency": "Efficiency",
+      "batteries": "Batteries"
     },
     "plugin": {
       "missing": "Plugin missing"
@@ -750,6 +810,7 @@
         "tile_name": "A tile name may contain at most 80 bytes.",
         "unknown_settings": "Unknown tile settings.",
         "navigation_size": "A navigation tile is single or double width.",
+        "button_empty": "A button shows an icon, a name or a second line.",
         "background": "Choose a pastel background color from the palette.",
         "invalid_setting": "Invalid tile setting: {setting}",
         "no_toggle": "This entity doesn't support an on/off action.",
@@ -769,10 +830,13 @@
         "map_unsupported": "This screen cannot show a map.",
         "map_entities": "A map shows at most {n} people and trackers, each once, beside the tile's own person.",
         "firmware_first": "Install screen firmware {version} or newer first for these tiles.",
+        "text_not_built": "This screen's firmware has no template tile: it needs a screen with 8 MB of flash or more.",
+        "todo_not_built": "This screen's firmware has no to-do tile: it needs a screen with 8 MB of flash or more.",
+        "call_not_built": "This screen's firmware has no Call tile: it needs a screen that shows live video and has a microphone and a speaker.",
         "entity_gone": "A chosen entity no longer exists. Look up the new entity.",
         "ids_too_long": "These tiles' entity IDs are too long together to fit in one message to the screen; remove a few tiles.",
         "favorite_play": "Choose what this favourite plays.",
-        "text_template": "A template tile needs a template of at most 4000 characters."
+        "text_template": "A template tile needs a template: write one in its field, of at most 4000 characters."
       },
       "top_bar": {
         "invalid": "Invalid top bar; refresh the management page.",
@@ -1085,6 +1149,24 @@
       },
       "steps": {
         "request": "This step does not exist on this screen."
+      },
+      "button_image": "This is no picture the app can read. Try a JPEG, PNG or HEIC.",
+      "storage": {
+        "offline": "The screen isn't answering right now.",
+        "layout": "Give this screen a first layout, then its SD card can be managed.",
+        "gone": "The SD card was taken out of the screen.",
+        "missing": "That is no longer on the SD card.",
+        "full": "No more room on the SD card.",
+        "exists": "A file with that name is already on the SD card.",
+        "changed": "The file changed in the meantime. Nothing was deleted.",
+        "broken": "The file didn't arrive in one piece. Try again.",
+        "card": "The SD card refuses it. It may be worn, locked or fake.",
+        "large": "This file is too large. At most 50 MB fits in one go.",
+        "unreadable": "This isn't a photo Tessera can read.",
+        "busy": "The screen has its hands full right now. Try again in a moment.",
+        "enough": "Two files are already on their way. Try again in a moment.",
+        "lost": "This file was let go because the app restarted. Add it again.",
+        "unknown": "This screen's firmware can't do that yet."
       }
     },
     "status": {
@@ -1093,6 +1175,7 @@
       "applying": "Applying layout",
       "applied": "Layout applied",
       "firmware_needed": "Layout saved; firmware {version}+ needed for these tiles",
+      "not_built": "Layout saved; this screen's firmware cannot draw some of these tiles",
       "too_large": "Layout saved; too large for one message to the screen, remove a few tiles",
       "sent": "Sent to Home Assistant",
       "offline": "Screen offline; changes saved",
@@ -1177,7 +1260,7 @@
         },
         "cover": {
           "buttons": "Open, stop, close",
-          "position": "Position slider",
+          "position": "Position",
           "tilt": "Slat tilt",
           "buttons_tilt": "Open, stop, close and slat tilt",
           "position_tilt": "Position and slat tilt"
@@ -1225,6 +1308,11 @@
           "mode": "Mode keys",
           "setpoint_mode": "Humidity − / + and mode keys",
           "toggle": "On/off switch"
+        },
+        "water_heater": {
+          "setpoint": "Temperature − / +",
+          "mode": "Mode keys",
+          "setpoint_mode": "Temperature − / + and mode keys"
         }
       },
       "top_bar": {
@@ -1588,7 +1676,10 @@
         "map": "Map",
         "energy": "Energy",
         "text": "Template",
-        "call": "Call"
+        "call": "Call",
+        "energy_today": "Used today",
+        "solar_today": "Solar today",
+        "button": "Button"
       },
       "identify": {
         "title": "This is {name}",
@@ -1658,6 +1749,37 @@
         "genre": "Genre",
         "directory": "Folder",
         "music": "Music"
+      },
+      "saver": {
+        "title": "Screensaver",
+        "show": "Show in standby",
+        "first": "Shows first",
+        "face": "Clock face",
+        "media_face": "Music face",
+        "photos_face": "Photos face",
+        "standard": "Standard",
+        "kinds": {
+          "media": "Music playing",
+          "photos": "Photos",
+          "camera": "Camera",
+          "clock": "Clock"
+        },
+        "faces": {
+          "digital": "Digital",
+          "glass": "Glass",
+          "classic": "Classic",
+          "bauhaus": "Bauhaus",
+          "stack": "Stack",
+          "ring": "Ring",
+          "fan": "Fan",
+          "sun": "Sun",
+          "dots": "Dots",
+          "words": "Words",
+          "lcd": "LCD",
+          "wander": "Wandering hour",
+          "onedot": "One dot",
+          "pride": "Pride"
+        }
       }
     },
     "doorbell": {
@@ -1754,7 +1876,8 @@
       "new_screen_detail": "Connect and install",
       "plugins": "Plugins",
       "manual": "Manual",
-      "overview": "Overview"
+      "overview": "Overview",
+      "ideas": "Ideas"
     },
     "api": {
       "failed": "That didn't work. Refresh the page and try again."
@@ -1985,7 +2108,8 @@
       "tabs": {
         "layout": "Layout",
         "settings": "Screen settings",
-        "plugins": "Plugins"
+        "plugins": "Plugins",
+        "storage": "Storage"
       },
       "sent": "Saved · sent to screen",
       "all_saved": "All saved",
@@ -2179,6 +2303,7 @@
       "alarm_control_panel": "Alarm panel",
       "lock": "Lock",
       "humidifier": "Humidifier",
+      "water_heater": "Water heater",
       "calendar": "Calendar",
       "todo": "To-do list",
       "text": "Text",
@@ -2199,7 +2324,17 @@
       "live": "live picture",
       "cover": "album cover",
       "map": "map",
-      "favorite": "favourite"
+      "favorite": "favourite",
+      "stack": "stack",
+      "corner": "corner",
+      "ring": "ring",
+      "fan": "fan",
+      "sun": "sun",
+      "words": "words",
+      "lcd": "LCD",
+      "wander": "wandering hour",
+      "onedot": "one dot",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normal",
@@ -2252,7 +2387,17 @@
         "map_tile_needs_firmware": "The map tile needs firmware 0.21.0 or newer: press Update on the screen after saving.",
         "favorite": "Favourite",
         "favorite_hint": "One playlist, album or artist of this player, started with a tap on its speaker; a tap while it plays pauses it, holding opens the player. Where the screen draws pictures, its cover fills the tile.",
-        "favorite_needs_firmware": "A favourite needs firmware 0.24.0 or newer: press Update on the screen after saving."
+        "favorite_needs_firmware": "A favourite needs firmware 0.24.0 or newer: press Update on the screen after saving.",
+        "stack": "Stack",
+        "corner": "Corner",
+        "ring": "Ring",
+        "fan": "Fan",
+        "sun": "Sun",
+        "words": "Words",
+        "lcd": "LCD",
+        "wander": "Wandering hour",
+        "onedot": "One dot",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Refresh",
@@ -2410,6 +2555,45 @@
         "50": "50 %",
         "100_hint": "Home Assistant's rule: 0 % is closed, 100 % is fully open.",
         "50_hint": "For blinds that are open at 50 % and closed at 0 % and 100 %, one way and the other, such as the SwitchBot Blind Tilt."
+      },
+      "cover": {
+        "title": "Cover",
+        "auto": "Automatic ({what})",
+        "kind": "What it is",
+        "kind_hint": "Read from Home Assistant. Choose another where that is not what hangs there.",
+        "kind_unknown": "Home Assistant doesn't say what this cover is. Choose it here.",
+        "kinds": {
+          "curtain": "Curtain",
+          "shade": "Roller shade",
+          "blind": "Blind with slats",
+          "shutter": "Shutter",
+          "awning": "Awning",
+          "garage": "Garage door",
+          "gate": "Gate",
+          "panel": "Plain panel"
+        },
+        "closes": "Closes from",
+        "sides": {
+          "sides": "Both sides",
+          "left": "The left",
+          "right": "The right",
+          "top": "The top",
+          "bottom": "The bottom"
+        },
+        "look": "Style",
+        "looks": {
+          "flat": "Flat",
+          "window": "Window",
+          "real": "Almost real"
+        },
+        "look_hints": {
+          "flat": "Plain areas of colour: calm and clear.",
+          "window": "The cover before a window, with the light outside by day and by night.",
+          "real": "Woven cloth, a wall and a garden outside. The room darkens as it closes."
+        },
+        "fabric": "Colour of the cloth",
+        "fabric_auto": "The style's own",
+        "fabric_aria": "Cloth: {name}"
       },
       "sub": {
         "label": "Second line",
@@ -2745,6 +2929,109 @@
       "text_entity": {
         "edit": "A tap opens the value in a field with the screen's keyboard. A password shows as dots.",
         "view_only": "This board shows the value only: changing it on the screen needs a board with 8 MB of flash or more."
+      },
+      "button": {
+        "does": "What it does",
+        "tap": "Tap",
+        "hold": "Hold",
+        "tap_hint": "What a short tap does.",
+        "hold_hint": "What holding it for a moment does. Optional.",
+        "page_n": "Page {n}",
+        "no_entities": "Nothing found",
+        "action": "Action",
+        "data": "Data",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "stay": "Stay on this page",
+        "ask": "Ask first",
+        "ask_hint": "A first tap asks, a second within four seconds acts. For a garage door or a lock.",
+        "line": "Second line",
+        "line_hint": "Words under the name. Optional.",
+        "color": "Colour",
+        "color_hint": "The words and the icon turn white or dark, whichever reads.",
+        "neutral": "Neutral",
+        "white": "White",
+        "black": "Black",
+        "bold": "Bold",
+        "bold_hint": "The colour itself, for a key that stands out. Off: a pastel of it, as the other tiles have.",
+        "align": "Icon and words",
+        "align_left": "Left",
+        "align_center": "Middle",
+        "align_right": "Right",
+        "size": "Text size",
+        "size_hint": "Too long for the key? The name rolls by.",
+        "size_auto": "Auto",
+        "size_s": "S",
+        "size_m": "M",
+        "size_l": "L",
+        "size_xl": "XL",
+        "kinds": {
+          "none": "Nothing",
+          "page": "Go to a page",
+          "back": "Go back",
+          "home": "Go to page 1",
+          "standby": "Standby",
+          "settings": "Open the settings",
+          "scene": "Activate a scene",
+          "script": "Run a script",
+          "automation": "Run an automation",
+          "toggle": "Toggle",
+          "turn_on": "Turn on",
+          "turn_off": "Turn off",
+          "press": "Press a button",
+          "custom": "Perform an action"
+        },
+        "photo": "Photo",
+        "photo_hint": "A photo of your own on the key. Drop one here or on the key, paste it, or add it. The words stay readable: the photo is darkened behind them.",
+        "photo_none_here": "This screen draws no photos: the key keeps its colour.",
+        "photo_off": "None",
+        "photo_use": "Use this photo",
+        "photo_remove": "Remove from the photos",
+        "photo_remove_ask": "Remove this photo? Buttons that show it keep their colour.",
+        "photo_add": "Add photo",
+        "photo_adding": "Adding…",
+        "photo_too_large": "This photo is larger than 16 MB.",
+        "wizard": {
+          "change": "Change",
+          "back": "Back",
+          "cancel": "Cancel",
+          "next": "Next",
+          "ask_tap": "What does a tap do?",
+          "ask_hold": "What does holding it do?",
+          "in_house": "In your home",
+          "on_screen": "On the screen",
+          "which_page": "Which page?",
+          "search": "Search by name or room",
+          "no_room": "No room",
+          "more_actions": "{n} more actions",
+          "add_value": "Set a value as well (optional)",
+          "and_then": "And then?",
+          "then_go": "Then go to a page",
+          "then_line": "Then to {page}",
+          "custom_hint": "For who knows Home Assistant's actions: the action as domain.action and its data as JSON.",
+          "custom_wrong": "Write the action as domain.action and the data as JSON with names and values.",
+          "kinds": {
+            "device": "Control a device",
+            "scene": "Activate a scene",
+            "script": "Run a script",
+            "automation": "Run an automation",
+            "press": "Press a button",
+            "custom": "Another action (advanced)"
+          },
+          "hints": {
+            "device": "Lights, switches, blinds, media and more",
+            "scene": "A mood you made in Home Assistant",
+            "script": "A row of steps in one go",
+            "automation": "Runs it now, whatever its trigger",
+            "press": "A doorbell, a restart, a remote"
+          },
+          "which": {
+            "device": "Which device?",
+            "scene": "Which scene?",
+            "script": "Which script?",
+            "automation": "Which automation?",
+            "press": "Which button?"
+          }
+        }
       }
     },
     "precision": {
@@ -3000,7 +3287,17 @@
           "digital": "Digital",
           "glass": "Glass",
           "classic": "Classic",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Stack",
+          "ring": "Ring",
+          "fan": "Fan",
+          "sun": "Sun",
+          "dots": "Dots",
+          "words": "Words",
+          "lcd": "LCD",
+          "wander": "Wandering hour",
+          "onedot": "One dot",
+          "pride": "Pride"
         },
         "look": "Look",
         "look_dark": "Dark",
@@ -3111,7 +3408,7 @@
     },
     "settings": {
       "updates": {
-        "auto_on": "Screens will now update automatically at night.",
+        "auto_on": "Screens will now update automatically every day, at the hour you choose.",
         "auto_off": "Automatic updates are off.",
         "title": "Firmware updates",
         "busy": "Updating to firmware {version}…",
@@ -3122,7 +3419,7 @@
         "current_mixed": "All screens are up to date.",
         "all": "Update 1 screen | Update all {n} screens",
         "whats_new": "What's new in firmware {version}",
-        "auto_label": "Update automatically every night",
+        "auto_label": "Update automatically every day",
         "reinstall_all": "Reinstall 1 screen from dev | Reinstall all {n} screens from dev",
         "reinstall_all_hint": "Builds the newest dev for every screen, one after the other, and installs it over Wi-Fi. On dev the version number stays the same, so a new dev is never offered as an update.",
         "reinstall_all_confirm": "Reinstall 1 screen from the newest dev? It restarts once its firmware is on. | Reinstall {n} screens from the newest dev? They are built one after the other, and each restarts once its firmware is on.",
@@ -3178,7 +3475,7 @@
         "unchecked": "{name} · not checked yet, help welcome",
         "help": "{name} is not checked yet, help welcome: {guide}",
         "guide": "how to translate",
-        "update_hint": "After a change every screen needs a firmware update, one build each: with its Update button, or in the nightly updates.",
+        "update_hint": "After a change every screen needs a firmware update, one build each: with its Update button, or in the daily automatic updates.",
         "time": "Time format",
         "time_auto": "Automatic, follows the language ({clock})",
         "clock_24": "24 hour",
@@ -3194,6 +3491,11 @@
       "alerts": {
         "text": "A card over the whole screen from an automation, on one screen or on all of them. The cheatsheet has the action names, fields, icons, and colors, and a form to try one.",
         "detail": "Full-screen notifications, from an automation"
+      },
+      "esphome": {
+        "title": "ESPHome version",
+        "text": "Tessera builds every screen with ESPHome {version}: the version it was tested with. Updating Home Assistant or the ESPHome app doesn't change it.",
+        "elsewhere": "Building a screen outside Tessera, in the ESPHome Device Builder or with your own ESPHome? Use ESPHome {version} too, or a later {month} release. A screen refuses other versions before it builds."
       },
       "build_server": {
         "title": "Build server",
@@ -3284,7 +3586,7 @@
       "parts": {
         "updates": {
           "title": "Updates",
-          "nightly": "Updated every night",
+          "nightly": "Updated every day",
           "badge": "1 update | {n} updates"
         },
         "builds": {
@@ -3305,6 +3607,10 @@
           "asking_on": "Asks for stars",
           "asking_off": "Never asks for stars"
         },
+        "layoutbot": {
+          "on": "Shown in the editor",
+          "off": "Off"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Video {state}",
@@ -3315,6 +3621,13 @@
           "update": "update ready",
           "restart": "restart needed"
         }
+      },
+      "layoutbot": {
+        "text": "Layoutbot is the chat in the corner of a screen's editor. It arranges pages with the AI you connected to Home Assistant.",
+        "label": "Show Layoutbot",
+        "hint": "When off, its button and its chat are gone in every browser that opens this app. Your pages stay as they are.",
+        "on": "Layoutbot is back in the editor.",
+        "off": "Layoutbot is off."
       }
     },
     "firmware": {
@@ -3334,6 +3647,7 @@
       "download_target": "Download the file and flash it yourself",
       "host": "IP address or hostname",
       "download_file": "Download {name}",
+      "download_not_image": "What Tessera sent is not a complete firmware, so nothing was saved. Build the firmware again and download it once the build has finished.",
       "download_how": "Put it on the screen with {esphome_web} in Chrome or Edge: Connect, choose the screen's USB port, Install, and select this file. It holds your Wi-Fi password and the screen's keys: keep it to yourself.",
       "waiting": "waiting its turn, 1 build first | waiting its turn, {n} builds first",
       "kept_title": "Build logs",
@@ -3370,12 +3684,14 @@
       "choice": {
         "DISPLAY_MODEL": "Display controller",
         "FLASH_SIZE": "Flash memory",
-        "BOARD_VARIANT": "Board"
+        "BOARD_VARIANT": "Board",
+        "PANEL": "Display panel"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Start with the first. Take the other when the screen stays black or shows noise or a garbled picture.",
         "FLASH_SIZE": "Most of these boards have 16 MB. Take 8 MB when the screen stays black after the install and keeps starting again.",
-        "BOARD_VARIANT": "Take the one you have. On the yellow board without a case, a tap on the top left would otherwise land on the bottom right."
+        "BOARD_VARIANT": "Take the one you have. On the yellow board without a case, a tap on the top left would otherwise land on the bottom right.",
+        "PANEL": "Seeed fits one of two panels; the label doesn't say which. Start with GX. Take DX only when the screen does not answer your touch with GX."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -3606,7 +3922,7 @@
         "buy": "Buy",
         "buy_discount": "Buy · {discount}",
         "note": "Affiliate links: you pay the same or less.",
-        "code": "Shopping at {shop} another way? Use code {code}.",
+        "code": "For the discount at {shop}, log in to your account there and use code {code} at checkout.",
         "off": "{n}% off"
       }
     },
@@ -4077,6 +4393,7 @@
         "other_chip": "That port belongs to the board's second chip (an RP2040), not to the chip the screen runs on. Nothing was installed. Try again and choose the board's other port; on a SenseCAP Indicator that is the one called USB Serial.",
         "wrong_chip": "The board on the cable has an {found} chip, but this screen's firmware is for an {expected}. Plug in the right screen, or choose its board.",
         "wrong_image": "The firmware Tessera built is for an {expected}, but the board on the cable has an {found}. Nothing was written.",
+        "not_image": "What Tessera sent is not a complete firmware, so nothing was written and the board is as it was. Start again, so Tessera builds the firmware anew.",
         "wrong_revision": "The firmware Tessera built is for chip revisions {from} to {to}, but the chip on the cable is {found}. Nothing was written. Start again, so Tessera builds for this chip.",
         "disconnected": "The screen was disconnected. Plug it in again and try again.",
         "download": "Couldn't fetch the firmware from Tessera: {error}",
@@ -4604,7 +4921,8 @@
         "media_player": "media player",
         "camera": "camera stream for Home Assistant",
         "camera_sensor": "camera sensor",
-        "bluetooth": "Bluetooth"
+        "bluetooth": "Bluetooth",
+        "sd_card": "SD card slot"
       },
       "fitting_only": "Only what fits my screens",
       "made_by": {
@@ -5262,6 +5580,7 @@
       "privacy": "I use {agent} from Home Assistant. Your question, the pages of your screens and the ids, names and areas of your entities go to it.",
       "model_hint": "I work much better with a larger model than the cheapest one. In Home Assistant, add an AI Task for me to your AI integration, turn off Recommended model settings and choose a larger model, then pick it at the top of this chat.",
       "model_link": "Open integrations",
+      "turn_off": "Rather without me? Turn me off in Settings",
       "placeholder": "Make a page with…",
       "ask": "Ask",
       "send": {
@@ -5496,6 +5815,221 @@
         "done_lead": "Choose what it plays for alerts and for the doorbell under Events.",
         "update_title": "A newer firmware for the buzzer",
         "update_lead": "Tessera has a newer firmware for the chip that drives this screen's buzzer than the one on it. It takes half a minute."
+      }
+    },
+    "welcome": {
+      "eyebrow": "Welcome to Tessera",
+      "title": "Your screens can do a lot more than switches",
+      "text": "Here are {count} ideas, drawn by the same firmware your screens run. Every card works in every cell of every page, so take what you like.",
+      "show": "Show me the ideas",
+      "skip": "Skip",
+      "counter": "Idea {n} of {total}",
+      "back": "Back",
+      "next": "Next",
+      "steps": "Steps of the tour",
+      "step": "Step {n}",
+      "drawn": "Drawn by the firmware your screens run",
+      "menu": "Ideas for your screens",
+      "menu_detail": "The welcome tour, with screens drawn by their own firmware",
+      "end": {
+        "title": "Make it yours",
+        "text_first": "Every idea starts as a tile. Add your screen and choose what goes on it, or try the editor first with a screen that lives in this browser.",
+        "text": "Every idea starts as a tile: open a screen and add one from the library.",
+        "first": "Add my first screen",
+        "preview": "Try it without a screen",
+        "start": "Start building",
+        "again": "You find these ideas again under Ideas in the sidebar."
+      },
+      "ideas": {
+        "energy": {
+          "label": "Energy",
+          "title": "See where your power goes",
+          "text": "Solar, the grid, the battery and your biggest users in one live picture, straight from Home Assistant's Energy dashboard. Tap a circle for its day.",
+          "needs": "Needs the Energy dashboard set up in Home Assistant."
+        },
+        "music": {
+          "label": "Music",
+          "title": "The album cover, big",
+          "text": "Grow a player's tile and its cover fills it edge to edge, with the track and the keys at its corners.",
+          "needs": "The large cover is for screens of 7 inches and more."
+        },
+        "calendar": {
+          "label": "Calendar",
+          "title": "The family's week on the wall",
+          "text": "Every calendar Home Assistant knows, as today, the week or the hours ahead. A meeting room's calendar shows busy or free.",
+          "needs": "Needs a calendar in Home Assistant."
+        },
+        "vacuum": {
+          "label": "Robot vacuum",
+          "title": "Your robot, room by room",
+          "text": "Its map, the rooms to send it to, how hard it vacuums and mops, and your routines. Tap Kitchen and off it goes.",
+          "needs": "The map needs a robot whose integration draws one, and a screen with 8 MB of flash."
+        },
+        "map": {
+          "label": "Map",
+          "title": "Who is where",
+          "text": "Everyone Home Assistant knows the place of, on a map of your own streets. Tap a face to follow them.",
+          "needs": "Needs people or trackers with a location."
+        },
+        "controls": {
+          "label": "Controls",
+          "title": "Right on the tile",
+          "text": "Blinds with their position and their slats, a thermostat's temperature and mode, a lamp's brightness and its favorite colors: no card to open first.",
+          "needs": "Choose it in a tile's settings, under Direct control on the tile."
+        },
+        "climate": {
+          "label": "Climate",
+          "title": "A thermostat you want to touch",
+          "text": "Tap a climate tile for its card: the temperature or a range to keep between, the mode, the fan and the swing.",
+          "needs": "It shows what your thermostat or air conditioner can do."
+        },
+        "weather": {
+          "label": "Weather",
+          "title": "The days ahead, or the next hours",
+          "text": "A weather tile shows the coming days or the coming hours, with the rain and its chance.",
+          "needs": "Works with any weather entity in Home Assistant."
+        },
+        "meters": {
+          "label": "Meters",
+          "title": "Sensors at a glance",
+          "text": "Rings, tapes and bars show where a value stands in its range, with its day behind it.",
+          "needs": "For any sensor with a number."
+        },
+        "albums": {
+          "label": "Music library",
+          "title": "Your music, by its covers",
+          "text": "Browse playlists and albums on the screen and play them on any speaker in the house.",
+          "needs": "Needs a player whose library Home Assistant can browse, such as Spotify or Sonos."
+        },
+        "clocks": {
+          "label": "Screensaver",
+          "title": "A clock while the screen rests",
+          "text": "When nobody touches it, the screen shows a clock face, Glass, Classic or Bauhaus, your photos or the cover of what is playing.",
+          "needs": "Clock faces are for screens with 8 MB of flash."
+        },
+        "events": {
+          "label": "Events",
+          "title": "When something happens, the screen says so",
+          "text": "An automation shows an alert with keys to answer it, a doorbell opens its camera with a key to talk, and screens call each other.",
+          "needs": "Set them up under Events. Calls and a doorbell's live picture with sound need a screen with an ESP32-P4."
+        },
+        "plugins": {
+          "label": "Plugins",
+          "title": "Cards made by the community",
+          "text": "Plugins bring cards of their own: the planes overhead with their route, new music from your artists, what plays in the cinema, an alarm clock, your radio stations.",
+          "needs": "Find them under Plugins."
+        }
+      }
+    },
+    "storage": {
+      "choose": "Choose files",
+      "add": "Add",
+      "again": "Try again",
+      "reading": "Reading the card…",
+      "room": {
+        "label": "Room on the SD card",
+        "free": "{size} free",
+        "of": "of {size} on the SD card",
+        "bar": "{free} free of {all}",
+        "full": "No more photos fit. Delete something, or use a larger card."
+      },
+      "photos": {
+        "title": "Photos",
+        "add": "Add photos",
+        "summary": "1 photo · {size} | {n} photos · {size}",
+        "none": "No photos yet",
+        "select": "Select",
+        "chosen": "{n} chosen | {n} chosen",
+        "empty_title": "Put your first photos on it",
+        "empty_text": "Drag photos here, or choose them. Tessera makes them ready for this screen, HEIC from an iPhone too. Your originals stay where they are.",
+        "empty_phone": "Choose photos from your phone. Tessera makes them ready for this screen, HEIC from an iPhone too. Your originals stay where they are.",
+        "no_picture": "This photo can't be shown here.",
+        "before": "Previous photo",
+        "after": "Next photo"
+      },
+      "plugin": {
+        "summary": "Plugin · {size}",
+        "summary_gone": "Left by a plugin · {size}",
+        "intro": "This plugin keeps its files here.",
+        "intro_gone": "The plugin that kept these files is no longer on this screen."
+      },
+      "files": {
+        "title": "Other files",
+        "summary": "Not from Tessera · {size}",
+        "none": "Nothing here",
+        "intro": "You put these files on the card yourself.",
+        "add": "Add a file",
+        "root": "SD card",
+        "where": "Folder",
+        "count": "1 file | {n} files",
+        "empty": "This folder is empty.",
+        "more": "Only the first {n} are shown.",
+        "delete": "Delete {name}"
+      },
+      "delete": {
+        "yes": "Delete",
+        "done": "Deleted",
+        "photos": "Delete this photo from the SD card? | Delete {n} photos from the SD card?",
+        "photos_detail": "This is a copy for the screen. Your original stays where it is. | These are copies for the screen. Your originals stay where they are.",
+        "photos_done": "1 photo deleted | {n} photos deleted",
+        "file": "Delete {name}?",
+        "file_detail": "This file isn't from Tessera. It may be the only copy, and it can't be brought back.",
+        "folder": "Delete the folder {name} with 1 file? | Delete the folder {name} with {n} files?",
+        "folder_detail": "This folder isn't from Tessera. These may be the only copies, and they can't be brought back.",
+        "plugin_detail": "A plugin keeps its things in here. It can't be brought back."
+      },
+      "send": {
+        "label": "Files on their way",
+        "title": "{done} of {all} on the card",
+        "failed": "1 not sent | {n} not sent",
+        "keep_open": "Keep this page open",
+        "stop": "Stop",
+        "stopped": "Stopped. What is on the card stays.",
+        "cancel": "Don't send {name}",
+        "queued": "Waiting",
+        "receiving": "Uploading",
+        "making": "Making it ready for this screen",
+        "waiting": "Waiting",
+        "sending": "Sending, {percent}%",
+        "checking": "Checking",
+        "done": "On the card",
+        "too_large": "Too large: at most 50 MB",
+        "photos_done": "1 photo on the card | {n} photos on the card",
+        "files_done": "1 file on the card | {n} files on the card"
+      },
+      "offline": {
+        "title": "{screen} is offline",
+        "text": "This is what was last known. You can add and delete again once the screen is back.",
+        "photos": "You see your photos again once the screen is back. They are on the card in the screen; Tessera doesn't keep them.",
+        "files": "You see the files again once the screen is back."
+      },
+      "invite": {
+        "empty": {
+          "title": "Put an SD card in {screen}",
+          "text": "Your photos then stay in the screen itself, and plugins can keep things there. A microSD card works straight from the shop.",
+          "wait": "You'll see the card here as soon as it is in"
+        },
+        "starting": {
+          "title": "Reading the card in {screen}",
+          "text": "This takes a moment.",
+          "wait": "Reading the card…"
+        },
+        "unreadable": {
+          "title": "This card can't be read",
+          "text": "There is a card in {screen}, but it isn't formatted as FAT32 or exFAT. Format it as exFAT on a computer. That erases everything on it. Tessera never formats a card."
+        },
+        "update": {
+          "title": "Update {screen} for storage",
+          "text": "This screen has a slot for an SD card. With firmware {version} you manage what is on it here."
+        },
+        "layout": {
+          "title": "Give {screen} a first layout",
+          "text": "Once the screen has its tiles, you manage its SD card here."
+        },
+        "offline": {
+          "title": "{screen} is offline",
+          "text": "You see what is on its SD card once the screen is back."
+        }
       }
     }
   }
