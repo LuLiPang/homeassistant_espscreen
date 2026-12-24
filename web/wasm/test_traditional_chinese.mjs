@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 async function draw(name) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(800, 480, 187, 2, 2), 1);
   assert.equal(m.ccall('preview_language', 'number', ['string'], ['zh-Hant']), 1, 'preview supports zh-Hant');
   const receive = connection(m);

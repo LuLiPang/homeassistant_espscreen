@@ -49,8 +49,12 @@ describe("The firmware preview's binary, packed", () => {
     const packs = readdirSync("src/wasm/fonts");
     expect(packs.sort()).toEqual(renderer.profiles.map((profile) => `${profile.key}.bin`).sort());
     // The binary holds no glyphs: with every board's in it, it was 28 MB, for each screen of the overview again.
-    expect(statSync("src/wasm/firmware_preview.wasm").size).toBeLessThan(8e6);
-    for (const pack of packs) expect(statSync(`src/wasm/fonts/${pack}`).size).toBeLessThan(5e6);
+    // The headroom over the old 8 MB is the restored zh-Hant wiring's per-profile glyph tables (codepoint -> pack
+    // offset metadata, ~2.3 MB); the pixels stay in the packs below.
+    expect(statSync("src/wasm/firmware_preview.wasm").size).toBeLessThan(10e6);
+    // Han pixels roughly doubled each pack, so the per-pack cap rises 5 MB -> 8 MB (tab5.bin lands at 5.96 MB);
+    // it stays bounded and well under the whole-binary cap.
+    for (const pack of packs) expect(statSync(`src/wasm/fonts/${pack}`).size).toBeLessThan(8e6);
   });
   it("builds the bundle with the binary packed, and without it unpacked", () => {
     const config = readFileSync("vite.config.ts", "utf8");

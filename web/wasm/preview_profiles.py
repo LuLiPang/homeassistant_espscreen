@@ -71,6 +71,9 @@ class Drawn:
 def drawn(entry, dpi):
     raw = profiles.raw_substitutions(ROOT / entry)
     raw['DISPLAY_DPI'] = density(dpi, raw)
+    # The preview can change languages after boot; its fonts must hold both scripts.
+    raw['ROBOTO_SCRIPT_GLYPHS'] = '${SCRIPT_GLYPHS_CYRILLIC}'
+    raw['NOTO_HAN_GLYPHS'] = '${SCRIPT_GLYPHS_HAN}'
     values = profiles.evaluate(raw)
     values.update(CAMERA_PAINT_FILL='', CALIBRATION_PAINT_FILL='')
     core = profiles.resolve(profiles.CORE.read_text(), values)

@@ -148,7 +148,8 @@ from across the room on glass with room around it. Elsewhere `FONT_LARGE_TITLE` 
 millimetres alone (100 by 55); the clocks, meters and plugins keep the setpoint digits on every board.
 
 The five text fonts carry the same characters (firmware 0.36.0+): every printable ASCII character, the letters European
-languages write with, and three hearts (♡ ♥ ❤) from `fonts/NotoSansSymbols2-hearts.ttf` through ESPHome's `extras:`,
+languages write with, and three hearts (♡ ♥ ❤) from `fonts/NotoSansSymbols2-hearts.ttf` and Chinese's letters from
+`fonts/NotoSansTC-han-*.ttf` through ESPHome's `extras:`,
 as Roboto has none. The add-on's `header_bar.GLYPHS` is the same set (`tests/test_header_bar.py`; the set itself is
 `GLYPHS` in `screen_manager/app/drawn_text.py`), so a new character goes into all five lists and `GLYPHS` together.
 

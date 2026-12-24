@@ -29,6 +29,18 @@ WORK = ROOT / '.esphome/wasm-codegen'
 PACKS = ROOT / 'web/src/wasm/fonts'
 
 
+def match_preview_baseline(extra_path, base_path, output):
+    """ESPHome positions extras using their own ascender, but LVGL uses the base face's line box."""
+    from fontTools.ttLib import TTFont
+    with TTFont(extra_path) as extra, TTFont(base_path) as base:
+        ratio = extra['head'].unitsPerEm / base['head'].unitsPerEm
+        extra['hhea'].ascent = round(base['hhea'].ascent * ratio)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        extra.recalcTimestamp = False
+        extra.save(output)
+    return output
+
+
 class Extend(str):
     """The id of an `- id: !extend <id>` item: it adds to the item with that id instead of being one of its own."""
 
@@ -82,7 +94,11 @@ def generate(profile):
     folder = (ROOT / profile.entry).parent
     for font in fonts:
         for part in [font] + font.get('extras', []):  # the hearts come from a font of their own (firmware 0.36.0+)
-            part['file'] = str(folder / part['file'])
+            file = folder / part['file']
+            if part is not font and file.name.startswith('NotoSansTC-han-'):
+                base = Path(font['file'])
+                file = match_preview_baseline(file, base, work / 'fonts' / f'{base.stem}-{file.name}')
+            part['file'] = str(file)
     # The core's pictures (the Tessera mark on the start screen and as the home key) through ESPHome's own image
     # conversion, like the fonts.
     images = copy.deepcopy(board.images)
