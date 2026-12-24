@@ -8,7 +8,6 @@ and posts its answer to `<link>/<id>`. docs/STORAGE.md, "The wire", is the contr
 What it knows: files, folders, keys and jobs. What it does not: what a photo is (photo_album.py makes one ready) and who
 shows it. Nothing here is written to disk, and no name of a file is logged: what a person keeps on a card is theirs."""
 import asyncio
-import ctypes
 import hashlib
 import hmac
 import json
@@ -24,10 +23,10 @@ import photo_album
 LOG = logging.getLogger(__name__)
 
 # The hello's word for a screen that takes jobs, its event when a card came or went, and the first firmware that has
-# both: None until that firmware is released, so nobody is offered an update that brings nothing.
+# both: a screen with a slot that can update to it is offered that update in its Storage tab.
 FEATURE = 'storage'
 EVENT = 'esphome.screen_storage'
-MIN_FIRMWARE = None
+MIN_FIRMWARE = (0, 78, 0)
 
 ROOT = '/Tessera'
 PHOTOS = ROOT + '/photos'
@@ -50,6 +49,7 @@ MAX_LIST_BYTES = 2 * 1024 * 1024
 HEAD_OURS, HEAD_OTHERS = 32 * 1024, 64 * 1024
 SMALL_SECONDS = 600         # how long a small picture is kept in memory
 SMALL_MOST = 300            # at some 15 KB each
+COUNT_SECONDS = 10          # between two looks at the album for the screensaver
 IDLE_SECONDS = 600          # what was read of a card nobody looks at any more is forgotten after this long
 WHOLE_FOR_SMALL = 1536 * 1024   # a picture without a small one inside is read whole up to this size
 RESERVE_MB = 64
@@ -144,15 +144,6 @@ def card_of(record):
 WAITING_FIRST, DELETES, PUTS, LATER = 0, 1, 2, 3
 
 
-def give_back():
-    """Hands the memory the photos took back to the system. Python lets a photo go, but Linux's own allocator keeps what it
-    had for it, some 80 MB after a few photos of a telephone, which a Raspberry Pi has better use for (docs/STORAGE.md)."""
-    try:
-        ctypes.CDLL(None).malloc_trim(0)
-    except (OSError, AttributeError):  # another system's allocator
-        pass
-
-
 class Job:
     __slots__ = ('id', 'do', 'path', 'more', 'rank', 'data', 'upload', 'future', 'tries', 'deadline', 'served', 'after', 'waits')
 
@@ -205,16 +196,19 @@ class Desk:
         self.busy = False          # the screen is asking for jobs
         self.knocked = -1e9
         self.jobs, self.current = [], None
+        self.word = ''             # which card it is (the wire's `c`): every card that comes up has another one
+        self.undone = {}           # id of a file that was cancelled with all its bytes at the screen: its path and size
         self.uploads = {}
         self.keys = {}             # key: (path, size, time, folder)
         self.small = {}            # key: (when, bytes of a small picture, or None: it has none)
         self.album = None          # (n, entries) of the photos, newest first
+        self.photos = None         # (n, how many photos the screen can show), for the screensaver (photos_there)
+        self.counting, self.counted_at = None, -1e9
         self.rest = None           # (n, ([(plugin id, files, bytes)], whether the person has files on it))
         self.counts = {}           # (n, path): (files, bytes)
         self.driver = None
         self.wake = asyncio.Event()
         self.asked = -1e9          # when a person last wanted something of this card
-        self.sent_files = False    # files went through the app since it last gave their memory back
 
 
 class Storage:
@@ -225,6 +219,7 @@ class Storage:
         self.send, self.base, self.online, self.glass, self.changed, self.clock = send, base, online, glass, changed, clock
         self.desks, self.tokens = {}, {}
         self.secret = secrets.token_bytes(16)
+        self.album_changed = lambda: None  # the album has photos now, or has none any more
         self.making = asyncio.Semaphore(1)  # one photo at a time for the whole app: a large HEIC takes 150 MB
 
     def desk(self, inbox):
@@ -236,8 +231,9 @@ class Storage:
             self.tokens.pop(desk.token, None)
             for upload in list(desk.uploads.values()):
                 self._drop(desk, upload)
-            if desk.driver:
-                desk.driver.cancel()
+            for task in (desk.driver, desk.counting):
+                if task:
+                    task.cancel()
 
     def tidy(self):
         """Lets go what nobody uses any more (Manager.storage_loop, every half minute): a link that died, small pictures
@@ -260,7 +256,7 @@ class Storage:
         desk = self.desk(inbox)
         before, desk.card = desk.card, card
         if card and card['state'] != 'ready':
-            desk.album = desk.rest = None
+            desk.album = desk.rest = desk.photos = None
         if before != card:
             desk.wake.set()
             self.changed()
@@ -268,6 +264,11 @@ class Storage:
     def _after(self, desk, answer, ours=False):
         """The free room and the count an answer brings. `ours`: the change was made by this job, and what is known of
         the card was brought up to date with it, so it stays good under the new count."""
+        word = answer.get('c')
+        if isinstance(word, str) and word != desk.word:
+            # Another card: what was read of the one before names nothing on this one.
+            desk.word = word
+            desk.keys, desk.small, desk.counts, desk.album, desk.rest = {}, {}, {}, None, None
         if not desk.card or desk.card['state'] != 'ready':
             return
         n, free = answer.get('n'), answer.get('free_mb')
@@ -280,6 +281,7 @@ class Storage:
                 desk.album = (n, desk.album[1]) if desk.album and desk.album[0] == before else None
                 desk.rest = (n, desk.rest[1]) if desk.rest and desk.rest[0] == before else None
                 desk.counts = {(n, path): value for (at, path), value in desk.counts.items() if at == before}
+                self._photos(desk)
 
     # ----- the link and the knock -----
     def _link(self, desk):
@@ -349,9 +351,6 @@ class Storage:
                 await asyncio.wait_for(desk.wake.wait(), 0.5)
             except TimeoutError:
                 pass
-        if desk.sent_files and not any(other.uploads for other in self.desks.values()):
-            desk.sent_files = False
-            await asyncio.get_running_loop().run_in_executor(None, give_back)
 
     def _let_go(self, desk, now):
         """Apart from the loop above, which would hold the last file it looked at for as long as it waits."""
@@ -443,13 +442,16 @@ class Storage:
         desk, job = self._job(token, number)
         if desk is None:
             return 404
-        most = 0 if job is None else MAX_LIST_BYTES if job.do == 'list' else max(4096, int(job.more.get('most') or 0))
+        most = (4096 if number in desk.undone else 0) if job is None else MAX_LIST_BYTES if job.do == 'list' else max(4096, int(job.more.get('most') or 0))
         body, over = bytearray(), False
         async for part in content:
             over = over or len(body) + len(part) > most
             if not over:
                 body += part
-                job.deadline = self.clock() + job.patience()
+                if job:
+                    job.deadline = self.clock() + job.patience()
+        if number in desk.undone:
+            self._undo(desk, *desk.undone.pop(number), kind, bytes(body))
         if job is None or desk.current is not job:
             return 204
         desk.current = None
@@ -468,6 +470,23 @@ class Storage:
             self._done(desk, job, answer, facts)
         desk.wake.set()
         return 204
+
+    def _undo(self, desk, path, size, kind, body):
+        """A file the person cancelled while the screen was already finishing it: it made it to the card after all, so
+        it goes again. The answer says so; one that failed left nothing."""
+        try:
+            facts = self._read(Job('put', path, PUTS), kind, body)
+        except Fault:
+            return
+        if facts.get('ok') is not True or facts.get('there'):
+            return  # `there`: the same file stood on the card already, and is no one's to take away
+        self._after(desk, facts)
+        desk.album = None
+        if not isinstance(facts.get('time'), int):
+            return  # a screen that does not say which file it made: the list shows it, and the person decides
+        job = Job('delete', path, PUTS, {'folder': False, 'size': size, 'time': facts['time'], **self._same(desk)})
+        job.future.add_done_callback(lambda done: done.cancelled() or done.exception())
+        self._add(desk, job)
 
     @staticmethod
     def _read(job, kind, body):
@@ -541,6 +560,12 @@ class Storage:
         desk.keys[key] = (path, size, stamp, folder)
         return key
 
+    @staticmethod
+    def _same(desk):
+        """What a job about something that was read of a card says: that card and no other. Nothing for a screen that names
+        no card."""
+        return {'c': desk.word} if desk.word else {}
+
     def _entry(self, desk, folder, one):
         size = one.get('s') if isinstance(one.get('s'), int) else 0
         stamp = one.get('t') if isinstance(one.get('t'), int) else 0
@@ -565,11 +590,42 @@ class Storage:
             if fault.why != 'missing':
                 raise
             answer = {'entries': []}
+        self._after(desk, answer)  # first which card this is: its keys belong to that one
         entries = [self._entry(desk, PHOTOS, one) for one in answer['entries'] if not one.get('d') and is_picture(one['n'])]
         entries.sort(key=lambda one: (-one['_t'], one['name']))
-        self._after(desk, answer)
         desk.album = (desk.card['n'] if desk.card else 0, entries)
+        self._photos(desk)
         return entries
+
+    def _photos(self, desk):
+        """How many photos the screensaver finds in the album, which follows from what is known of it. A photo a person
+        copied there as another format than JPEG is none to the screen."""
+        if not desk.album:
+            return
+        before = desk.photos[1] if desk.photos else None
+        desk.photos = (desk.album[0], sum(1 for one in desk.album[1] if one['name'].lower().endswith(('.jpg', '.jpeg'))))
+        if (before or 0) != desk.photos[1]:
+            self.album_changed()
+
+    def photos_there(self, inbox):
+        """How many photos of the card the screensaver can show: 0 without a card, and until the album was read once. It
+        is read again after the card changed, in its own time; until then the last count holds."""
+        desk = self.desk(inbox)
+        if not desk.card or desk.card['state'] != 'ready':
+            return 0
+        if desk.photos and desk.photos[0] == desk.card['n']:
+            return desk.photos[1]
+        now = self.clock()
+        if (desk.counting is None or desk.counting.done()) and now - desk.counted_at >= COUNT_SECONDS and self.online(inbox):
+            desk.counted_at = now
+            desk.counting = asyncio.ensure_future(self._count_photos(inbox))
+        return desk.photos[1] if desk.photos else 0
+
+    async def _count_photos(self, inbox):
+        try:
+            await self._album(inbox)
+        except Fault:
+            pass  # the next pass after COUNT_SECONDS asks again
 
     async def _rest(self, inbox):
         """What the plugins keep, [(id, files, bytes)], and whether there is anything on the card that is not ours."""
@@ -639,7 +695,7 @@ class Storage:
                 raise Fault('missing')
         else:
             path = '/'
-        answer = await self.ask(inbox, 'list', path, deep=False, most=MAX_ENTRIES)
+        answer = await self.ask(inbox, 'list', path, deep=False, most=MAX_ENTRIES, **(self._same(desk) if key else {}))
         self._after(desk, answer)
         entries = [self._entry(desk, path, one) for one in answer['entries'] if path != '/' or not self._system(one['n'])]
         entries.sort(key=lambda one: (not one['folder'], one['name'].casefold()))
@@ -664,10 +720,10 @@ class Storage:
         if folder or not is_picture(path):
             raise Fault('missing')
         most = HEAD_OURS if path.startswith(PHOTOS + '/') else HEAD_OTHERS
-        raw = await self.ask(inbox, 'head', path, most=most)
+        raw = await self.ask(inbox, 'head', path, most=most, **self._same(desk))
         found = await asyncio.get_running_loop().run_in_executor(None, photo_album.small_inside, raw)
         if found is None and size <= WHOLE_FOR_SMALL:
-            raw = raw if size <= len(raw) else await self.ask(inbox, 'read', path, most=WHOLE_FOR_SMALL)
+            raw = raw if size <= len(raw) else await self.ask(inbox, 'read', path, most=WHOLE_FOR_SMALL, **self._same(desk))
             found = await self._make(photo_album.small_of, raw)
         self._keep_small(desk, key, found)
         return found
@@ -694,7 +750,7 @@ class Storage:
             raise Fault('missing')
         if size > MAX_FILE:
             raise Fault('large')
-        raw = await self.ask(inbox, 'read', path, seconds=ASK_SECONDS + size / READ_BACK_RATE, most=size)
+        raw = await self.ask(inbox, 'read', path, seconds=ASK_SECONDS + size / READ_BACK_RATE, most=size, **self._same(self.desk(inbox)))
         found = await self._make(photo_album.to_look_at, raw)
         if found is None:
             raise Fault('unreadable')
@@ -704,18 +760,22 @@ class Storage:
         """Deletes what the keys name, one by one: {'deleted': how many, 'failed': [(key, why)]}. A screen that went away
         ends it: what was not asked yet stays."""
         desk, deleted, failed = self.desk(inbox), 0, []
+        word = self._same(desk)  # the card these keys were read from, for all of them
         for at, key in enumerate(keys):
             path, size, stamp, folder = desk.keys.get(key) or (None, 0, 0, False)
             if path is None or path in ('/', ROOT, PHOTOS):
                 failed.append((key, 'changed'))
                 continue
+            if folder and not word:  # a screen that names no card: a whole folder never goes on a guess
+                failed.append((key, 'changed'))
+                continue
             more = {'folder': True} if folder else {'folder': False, 'size': size, 'time': stamp}
             try:
-                await self.ask(inbox, 'delete', path, rank=DELETES, seconds=LONG_SECONDS if folder else ASK_SECONDS, **more)
+                await self.ask(inbox, 'delete', path, rank=DELETES, seconds=LONG_SECONDS if folder else ASK_SECONDS, **more, **word)
             except Fault as fault:
                 if fault.why != 'missing':  # not there is what was asked
                     failed.append((key, fault.why))
-                    if fault.why in ('offline', 'gone'):
+                    if fault.why in ('offline', 'gone') or (word and desk.word != word['c']):
                         failed += [(other, fault.why) for other in keys[at + 1:]]
                         break
                     continue
@@ -724,6 +784,7 @@ class Storage:
             desk.small.pop(key, None)
             if desk.album:
                 desk.album = (desk.album[0], [one for one in desk.album[1] if one['key'] != key])
+                self._photos(desk)
             if not path.startswith(PHOTOS + '/'):
                 desk.rest = None
             desk.counts.clear()
@@ -753,7 +814,6 @@ class Storage:
             folder = '/'
         upload = Upload(safe_name(name, 'photo' if album else 'file'), folder, album, size, self.clock())
         desk.uploads[upload.id] = upload
-        desk.sent_files = True
         if desk.driver is None or desk.driver.done():
             desk.driver = asyncio.ensure_future(self._drive(desk))
         return upload.view()
@@ -811,14 +871,16 @@ class Storage:
     async def _names(self, inbox, upload):
         """The names taken where a file goes, and by the files before it in line. A screen that is away says nothing: the
         screen itself refuses a name that is taken."""
-        desk = self.desk(inbox)
-        ahead = [one.name for one in desk.uploads.values() if one is not upload and one.folder == upload.folder and one.job]
         try:
             if upload.album:
-                return ahead + [one['name'] for one in await self._album(inbox) if one['_path'].rpartition('/')[0] == PHOTOS]
-            return ahead + [one['n'] for one in (await self.ask(inbox, 'list', upload.folder, deep=False, most=MAX_ENTRIES))['entries']]
+                there = [one['name'] for one in await self._album(inbox) if one['_path'].rpartition('/')[0] == PHOTOS]
+            else:
+                there = [one['n'] for one in (await self.ask(inbox, 'list', upload.folder, deep=False, most=MAX_ENTRIES))['entries']]
         except Fault:
-            return ahead
+            there = []
+        # Read after the card answered: another file may have taken its place in line, and its name, in the meantime.
+        return there + [one.name for one in self.desk(inbox).uploads.values()
+                        if one is not upload and one.folder == upload.folder and one.job]
 
     def _landed(self, desk, upload, job, stamp):
         """A photo that is on the card joins the album the app knows, with its small picture, so the page shows it at once
@@ -830,6 +892,7 @@ class Storage:
             return
         entry = self._entry(desk, PHOTOS, {'n': job.path.rpartition('/')[2], 's': len(job.data or b''), 't': stamp})
         desk.album = (desk.album[0], [entry, *desk.album[1]])
+        self._photos(desk)
         if upload.small:
             self._keep_small(desk, entry['key'], upload.small)
 
@@ -842,6 +905,8 @@ class Storage:
                 desk.jobs.remove(upload.job)
             elif desk.current is upload.job:
                 desk.current = None  # the screen gets 404 for the rest of its bytes, and its answer is not waited for
+                if upload.job.data is not None and upload.job.served >= len(upload.job.data):
+                    desk.undone = dict([*desk.undone.items(), (upload.job.id, (upload.job.path, len(upload.job.data)))][-8:])
             if not upload.job.future.done():
                 upload.job.future.cancel()
         upload.let_go()

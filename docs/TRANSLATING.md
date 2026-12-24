@@ -115,15 +115,8 @@ tight on every board. A language written in another script brings its letters al
 
 A list holds the letters its languages write and no more, since every letter is drawn in five fonts on every screen
 built in that language. To add a language of a script that has a list, add its code to `SCRIPT_GLYPHS` beside `ru` and
-the letters it writes that the list lacks to both lists (Ukrainian adds Є, є, І, і, Ї, ї, Ґ and ґ). A new script takes a list of its own in both places.
-
-Roboto draws the Latin and Cyrillic letters itself; a script it cannot draw brings faces of its own, the way
-Chinese did: `tools/make_han_faces.py` subsets a pinned Noto Sans TC build to the Han list (plus Latin, for
-map-card names that mix scripts) at the weights the text fonts use — `fonts/NotoSansTC-han-400.ttf`, `-500.ttf`
-and `-700.ttf` (its OFL is committed as `NotoSansTC-OFL.txt`) — every text font takes them through the same
-`extras:` entry pattern the hearts use, selected by `${SCRIPT_GLYPHS}`, and the looks name the weight a tile
-name draws in (`TILE_NAME_HAN_FILE`), so Chinese comes bold or medium exactly like Latin does. The add-on
-carries the same faces in `screen_manager/app/fonts/`, and `map_card.font` picks them for text they hold letters for.
+the letters it writes that the list lacks to both lists (Ukrainian adds Є, є, І, і, Ї, ї, Ґ and ґ). A new script takes a
+list of its own in both places, letters the text font (Roboto) has.
 
 ## The format
 
@@ -147,7 +140,7 @@ A language's `_meta.plural` names its rule. The languages column names every lan
 | `one_upto_1` | French; _Brazilian Portuguese_ | the first form for 0 and 1 |
 | `slavic_pl` | Polish | one \| few (2-4, 22-24, ...) \| many |
 | `east_slavic` | Russian; _Ukrainian_ | one \| few \| many |
-| `none` | Chinese; _Japanese, Korean_ | one form |
+| `none` | _Chinese, Japanese, Korean_ | one form |
 
 The rules are written four times, each where it runs: `PLURAL_RULES` in `components/smart_display/screen_text_gen.py`
 (the screens, as C++), `PLURAL` in `screen_manager/app/i18n.py`, `PLURAL_RULES` in `web/src/i18n.ts`, and the number of
@@ -212,7 +205,7 @@ firmware update.
   add its code to `HA_LANGUAGES` in `tools/i18n.py` and run `cldr --write` for its clock and numbers.
 - **What stays English everywhere:**
   - the names of the screens' own entities in Home Assistant (renaming one gives it a new entity id). The add-on
-    also finds a screen by the names of its diagnostic entities (`NAME_*` in `screen_manager/app/core.py`: Tile
+    also finds a screen by the names of its diagnostic entities (`NAME_*` in `screen_manager/app/core/screens.py`: Tile
     settings, Screen firmware, Device name, Screen board, ...). If one must change, keep the old name in its
     `NAME_*` pair, and for Tile settings `Manager.follow_renamed_inboxes` as well, since the stored layouts are
     keyed by its entity id. A new unit or device class for an existing sensor needs a new entity, because Home

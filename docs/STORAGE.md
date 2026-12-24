@@ -1,11 +1,15 @@
 # Storage: the SD card as a part of Tessera
 
-**Status.** The app and the editor are here, and nobody sees them yet: the tab shows only for a screen that says it can
-manage its card (`storage` in its hello), and no firmware says so. The firmware's half (the link to the app, and writing
-on a card) is on a branch, where the two sides of the wire are tested against each other. It comes to dev once a real
-screen has shown that a card survives it and that nothing stays behind in memory. The app offers the update once
-`storage.MIN_FIRMWARE` names the firmware that brings it. What screens have today is reading by plugins
-(docs/SD_CARD.md). "The wire" below is the contract between the two halves: it changes here first, for both at once.
+**Status.** The app, the editor and the firmware are here (firmware 0.78.0). Proven on a Guition 4848S040 with a real
+card of 16 GB (exFAT), through the app at a home: sending, showing and deleting, 400 photos with a third broken off, a
+restart in the middle of a write, a full card, a card pulled out in the middle of a write, and the screensaver that
+shows
+the album. Not yet on real glass: the power
+going off during a write, and a card in the 7-inch, the 10.1-inch and the D1001 (the tables at the end say what is
+measured and what is left). The editor shows the tab for a screen that says it can (`storage` in its hello), and offers
+the update to one with a slot that can have it (`storage.MIN_FIRMWARE`). "The wire" below is the contract between the
+two
+halves: it changes here first, for both at once.
 
 Decided (2026-12-12): the tab is arranged by what a thing is for (direction A), the photo album is a part of the core
 with `sd_photos` as the tile that shows it, and the card gets a copy of a photo made for the screen, not the original.
@@ -123,18 +127,28 @@ The token is random, belongs to one screen and is dead two minutes after its las
 One job at a time. The same job may come again when the app heard nothing: each is safe to do twice, as said below.
 
 **A job** has `id` (a short text without a slash), `do`, and a `path` that is absolute on the card, in UTF-8, by the
-rules of `sd_files::path_ok`.
+rules of `storage_wire::path_ok`: no slash, dot or space at the end of a name, because FatFs reads past those and one
+folder would have several names. What is ours (`/Tessera` itself, `.part`) is refused whatever its capitals.
 
 | `do` | Also has | A good answer |
 |---|---|---|
 | `list` | `deep` (true: the folders below it too, at most 4 deep, names from the folder that was asked), `most` (entries) | `application/x-ndjson`, below |
-| `put` | `size` (bytes), `crc` (CRC-32 of the bytes as zlib counts it, 8 hex digits) | JSON with `time`, the time of the new file as a list gives it |
-| `delete` | `size` and `time` as `list` gave them, `folder` (true: a folder with everything in it, without `size` and `time`) | JSON |
+| `put` | `size` (bytes), `crc` (CRC-32 of the bytes as zlib counts it, 8 hex digits) | JSON with `time`, the time of the new file as a list gives it, and `there` true when the same file stood there already |
+| `delete` | `c`, `size` and `time` as `list` gave them, `folder` (true: a folder with everything in it, without `size` and `time`) | JSON |
 | `head` | `most` (bytes, at most 65536) | `application/octet-stream`: the first bytes of the file, sent as they are read |
 | `read` | `most` (bytes) | `application/octet-stream`: the file, sent as it is read. Larger than `most` is `large` |
 | `count` | nothing | JSON with `files` and `bytes` of everything in the folder |
 
-**An answer in JSON** (`application/json`) is `{"ok": true, "free_mb": 12902, "n": 4}` with what the table adds, or
+**The same card.** Every card that comes up gets a word of its own, another one each time, also after the screen started
+again. Every answer names it (`c`), and a job about something that was read of a card gives it back: a `delete`, a
+`head`,
+a `read` and the `list` of a folder a person opened. The screen does such a job only to that card, and looks again at
+every piece of it. So a card that is exchanged while a page still shows the one before, or in the middle of a folder,
+loses nothing: the job ends as `changed`, the app forgets what it read, and the person sees the new card. A folder is
+never deleted for an app or a screen that names no card.
+
+**An answer in JSON** (`application/json`) is `{"ok": true, "free_mb": 12902, "n": 4, "c": "5eed9c1b"}` with what the
+table adds, or
 `{"ok": false, "why": "full", "free_mb": 3, "n": 4}`. `free_mb` and `n` are the record's, as they are after the job, and
 may be left out when there is no card. Any job can answer with a failure in JSON, so the content type says which it is.
 
@@ -156,10 +170,10 @@ starts with a dot) and `/Tessera/.part` are left out.
 | `why` | When |
 |---|---|
 | `gone` | no card, or it was taken out during the job |
-| `missing` | no such file or folder. A `delete` of something that is not there is `missing`, which the app takes as done |
+| `missing` | no such file or folder. A `delete` of something that is not there is `missing`, which the app takes as done. A file inside a folder that FatFs lists and cannot find (a name of more than 255 bytes) is `card`: the folder stays |
 | `full` | a `put` that would leave less than 64 MB free |
 | `exists` | a `put` whose name is taken. A name that holds a file of the same size and the same CRC is `ok`: the app asked twice |
-| `changed` | a `delete` whose file has another size or time |
+| `changed` | a `delete` whose file has another size or time, and any job whose `c` is another card than the one that is in |
 | `broken` | the bytes of a `put` broke off, or do not match `crc` as they came |
 | `card` | the card refused a write or a read, or the read back does not match |
 | `large` | a `read` over `most`. Never for want of memory: no job needs a whole file in it |
@@ -170,6 +184,12 @@ starts with a dot) and `/Tessera/.part` are left out.
 the glass goes first, and an ESP32-S3 may need 11 seconds for one large photo. After the last byte of a `put` it waits
 for the read back as long as the file takes at 250 KB a second, and those 60 seconds more. A `count` and a `delete` of a
 folder get two minutes. Then it knocks again, with the same job.
+
+**Who can read and change it.** The link is plain HTTP on the home's own network, as the pictures and the voice are.
+The token keeps out who does not know it. Someone who can read the network's traffic can see the files that go over it,
+and someone who can change it can make up a job, a `delete` too. Neither gets further than this card: no job leaves it,
+and
+none formats or overwrites.
 
 The rest is HTTP and not actions for three reasons: names stay out of the recorder, an action holds 4 KB (`MAX_MESSAGE`)
 while a folder's list is far larger, and a photo is larger still.
@@ -186,6 +206,8 @@ while a folder's list is far larger, and a photo is larger still.
 5. It makes the folders and renames the file to its own name. Only now does the file exist for anyone.
 6. What stands in `/Tessera/.part/` before a transfer is from one that broke off, and is deleted before the next one
    starts. This is the one thing the screen deletes by itself.
+7. A file that is cancelled while the screen already has all of it can still make it to the card. Then the answer says
+   so, and the app deletes that one file again.
 
 A card pulled out or a power cut in the middle leaves at most a piece in `.part`. FAT keeps no journal, so a cut in the
 very moment of a rename can still damage the folder that is being written, which is ours. That is why this has to be
@@ -255,7 +277,7 @@ Every step is additive. The hello's record and feature are new keys that an olde
 | `components/smart_display/storage_volume.h`, `sd_files.h` | The seam: `Volume`, and what `Slot` gains for it |
 | `components/sd_card/sd_card.cpp`, `.h` | `Volume` on FatFs, `with`, `look`, the free room, the count |
 | `components/smart_display/http_get.h` | A POST with a chunked body, which a screen's voice uses too |
-| `components/smart_display/page_receiver.cpp`, `packages/core.yaml`, `packages/features/camera.yaml` | The op `storage`, the event, the hello, the tick |
+| `components/smart_display/receive_answers.h`, `packages/core.yaml`, `packages/features/camera.yaml` | The op `storage`, the event, the hello, the tick |
 | `docs/SD_CARD.md`, `docs/ARCHITECTURE.md` | "Read only" becomes the rules above; storage becomes a layer on the map |
 
 A board without a slot compiles none of it. The boards with a slot are ESP32-P4 and, with the Guition 4848S040,
@@ -316,7 +338,7 @@ app and the screen can read a photo on its way, and only then.
 | `screen_manager/app/storage.py` | The service, the queue, the links. Test: `tests/test_storage.py`, with `tests/storage_screen.py` as a screen that is full, gone, away, silent and wrong |
 | `screen_manager/app/picture_links.py` | The routes `/storage/...` on the port's app; its limit of 1 KB a request does not hold for them |
 | `screen_manager/app/page_delivery.py` | `storage_of(answer)` beside `steps_of`, read at every ping |
-| `screen_manager/app/server.py` | Under `/api/screens/{id}/storage`: the overview, `photos`, `files`, `count`, `small/<key>` and `large/<key>`, `delete`, `look` (the tab is open) and `uploads`. A list and a delete are a POST, so no name stands in an address. The event `esphome.screen_storage`, and the record in the inventory |
+| `screen_manager/app/routes/storage.py` | Under `/api/screens/{id}/storage`: the overview, `photos`, `files`, `count`, `small/<key>` and `large/<key>`, `delete`, `look` (the tab is open) and `uploads`. A list and a delete are a POST, so no name stands in an address. The event `esphome.screen_storage`, and the record in the inventory |
 | `screen_manager/app/photo_album.py` | The first consumer, below |
 
 Risks: memory on a small Raspberry Pi (a HEIC of 50 megapixels is 150 MB while it is decoded, so one photo at a time for
@@ -464,15 +486,30 @@ A job that is done, stopped or broken off leaves no file, no picture, no link an
 
 | Side | What was done | Before | After |
 |---|---|---|---|
-| The app as a process, in its own Linux image (aarch64) | 210 photos of 12 megapixels (7.5 MB each), one after the other | 79 MB | 76 MB, with 203 MB at the most while a photo is made ready |
+| The app as a process, in its own Linux image (aarch64) | 210 photos of 12 megapixels, one after the other, a sixth of them HEIC | 72 MB | 89 MB, and 87 after the first 60; some 200 MB at the most while a photo is made ready |
 | The app's own memory (`test_a_hundred_photos_leave_nothing_in_the_app`) | 100 photos of 1.4 MB: a quarter goes well, a quarter is stopped, a quarter's page is closed, a quarter's screen goes away | | 10 to 20 KB more, no job, no file, no key, no small picture, no link |
 | The screen's link on a PC (`tests/test_storage_link.py`, `Memory`) | 100 rounds: photos in, shown, counted and deleted, a third with the card pulled, a third stopped, a third with the app gone and started anew | | the same bytes to the byte, and the same open files |
 | The editor (`web/tests/storage.spec.ts`) | three photos sent, then the tab closed for five minutes | | no file, no picture, no timer, and nothing asked any more |
 
 What was read of a card (lists, small pictures) the app keeps for ten minutes after the last person looked, and then
-lets
-it go. After the last file it hands the memory back to Linux (`storage.give_back`): without that the process stayed at
-162 MB, the same after 10 photos as after 210. Still to measure on the screen itself: see the next table.
+lets it go.
+
+On the screen itself (Guition 4848S040, an ESP32-S3, 2026-12-13, through the real app and Home Assistant, with the
+screensaver showing the card's photos):
+
+| What | Free inside the chip before | Lowest during it | A quarter of an hour later |
+|---|---|---|---|
+| 100 photos in 134 s: 67 arrived, 33 broken off before, during and after the sending | 86.4 KB | 59.1 KB | 86.3 KB |
+| Files of 8 MB, one after the other (some 33 s each, 250 KB a second), and the card pulled out 14 s into the fourth | 80.9 KB | 46.1 KB | 83.3 KB (after five minutes) |
+
+After the card was pulled the screen went on without a restart, the app said at once that the card was gone and kept the
+file waiting, and the screensaver went from the photos to the clock. In another screen (a Guition 4.3, an ESP32-P4) the
+same card showed every file it had before, with the same size and time, four photos of 3 to 5 MB that read the same, and
+the three new files that were done. The file that broke off was gone, and once the trial's files were deleted the free
+room was what it had been to the MB.
+
+Until 2026-12-13 the app kept 110 to 280 MB after iPhone photos (HEIC): the decoder's buffers stayed with Linux's
+allocator. `app_memory.large_apart` takes large blocks apart from the small ones, so they go back at once.
 
 ## What has to be proven on real glass
 
@@ -481,10 +518,9 @@ A build and a test on a PC prove none of these.
 | What | How | Good when |
 |---|---|---|
 | Writing is safe | A copy of a real card. 500 puts with the power cut at random moments, then a check of the card on a computer, FAT32 and exFAT, on a P4 and on an S3 | Every file that was there before is bit for bit the same, and only `.part` holds leftovers |
-| Pulling the card | During a put, a rename and a delete, 20 times each | The screen goes on, the app says `gone`, the next card works |
+| Pulling the card, more often (once during a put: above) | During a put, a rename and a delete, 20 times each | The screen goes on, the app says `gone`, the next card works |
 | The glass during a transfer | 100 photos while a live camera is on the page, then while one turns pages, filmed | No stutter that is not there without the transfer, no lost frames in the panel's count |
 | Wi-Fi during a transfer | A P4 board with its Wi-Fi chip and an S3 board, 100 photos each | Values keep coming, no reconnect |
-| Memory during a transfer | The S3 board: 100 photos with the screensaver's photos on, its free memory logged | It never goes below what it was with the photos alone, and nothing creeps down |
 | The speed | A 250 KB and a 5 MB file, each way | Written here. A guess until then: 2 photos a second |
 | The free room | FAT32 of 32 GB without its note, exFAT of 64 GB | The main loop's longest pause does not change; the number matches a computer's |
 | An empty slot without a detect pin | A night with nothing in it | The log stays quiet, no reset |

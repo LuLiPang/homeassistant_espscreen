@@ -198,6 +198,39 @@ class WithAScreen(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('/Tessera/photos/IMG 7.jpg', self.screen.card.files)
         self.assertEqual(await self.storage.photos('s'), [])
 
+    async def test_the_screensaver_knows_how_many_photos_there_are(self):
+        """photos_there: asked of the card once, in its own time, and followed from then on."""
+        told = []
+        self.storage.album_changed = lambda: told.append(self.storage.photos_there('s'))
+        async def settle():
+            for _ in range(2000):
+                if self.storage.desk('s').counting.done():
+                    return
+                await asyncio.sleep(0.01)
+        self.assertEqual(self.storage.photos_there('s'), 0)
+        await settle()
+        asked = len(self.screen.seen)
+        for _ in range(20):
+            self.assertEqual(self.storage.photos_there('s'), 0)
+        self.assertEqual(len(self.screen.seen), asked, 'not asked again while nothing changed')
+        await self.until(self.put('a.png', photo()), 'done')
+        self.assertEqual((self.storage.photos_there('s'), told), (1, [1]))
+        # What was read of the card is forgotten once the page closed; the count stays.
+        self.storage.desk('s').uploads.clear()
+        self.now += storage.IDLE_SECONDS + 1
+        self.storage.tidy()
+        self.assertIsNone(self.storage.desk('s').album)
+        self.assertEqual(self.storage.photos_there('s'), 1)
+        # A person copied photos at a computer: the last count holds until the album is read again. A PNG is none.
+        self.screen.card.files.update({'/Tessera/photos/b.JPG': (b'b', OLD), '/Tessera/photos/c.png': (b'c', OLD)})
+        self.screen.n += 1
+        self.hear()
+        self.assertEqual(self.storage.photos_there('s'), 1)
+        await settle()
+        self.assertEqual((self.storage.photos_there('s'), told[-1]), (2, 2))
+        self.storage.heard('s', {'state': 'empty', 'n': 99})
+        self.assertEqual(self.storage.photos_there('s'), 0)
+
     async def test_a_screen_that_does_not_say_the_time_is_asked_for_the_list(self):
         self.screen.untimed = True
         await self.storage.photos('s')
@@ -211,6 +244,25 @@ class WithAScreen(unittest.IsolatedAsyncioTestCase):
         await self.until(second, 'done')
         self.assertEqual(sorted(path for path in self.screen.card.files if path.startswith('/Tessera')),
                          ['/Tessera/photos/A (2).jpg', '/Tessera/photos/a.jpg'])
+
+    async def test_the_same_name_at_the_same_time_is_two_files(self):
+        # Both ask the card for its names before either has one: whichever goes first, the other sees it.
+        album, asked = self.storage._album, []
+
+        async def slow(inbox, *more):
+            asked.append(inbox)
+            for _ in range(200):
+                if len(asked) > 1:
+                    break
+                await asyncio.sleep(0.01)
+            return await album(inbox, *more)
+
+        self.storage._album = slow
+        first, second = self.put('a.jpg', photo()), self.put('A.JPG', photo(colour=(1, 2, 3)))
+        await self.until(first, 'done')
+        await self.until(second, 'done')
+        names = sorted(path.lower() for path in self.screen.card.files if path.startswith('/Tessera'))
+        self.assertEqual(names, ['/tessera/photos/a (2).jpg', '/tessera/photos/a.jpg'])
 
     async def test_files_are_a_tree_with_the_folders_first(self):
         root = (await self.storage.files('s'))['entries']
@@ -390,6 +442,53 @@ class WithAScreen(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(done, {'deleted': 0, 'failed': [(key, 'changed'), ('f' * 20, 'changed')]})
         self.assertIn('/recipes.pdf', self.screen.card.files)
 
+    # ----- another card in the slot, so quick that nobody saw it empty -----
+    def exchange(self, files):
+        self.screen.insert(Card(files=files))
+
+    async def test_nothing_is_deleted_from_another_card_than_the_one_that_was_looked_at(self):
+        root = {one['name']: one for one in (await self.storage.files('s'))['entries']}
+        same = {'/DCIM/mine.jpg': (b'the only copy', OLD), '/recipes.pdf': (b'p' * 500, OLD)}  # the same name, size and time
+        self.exchange(same)
+        for name in ('DCIM', 'recipes.pdf'):
+            done = await self.storage.delete('s', [root[name]['key']])
+            self.assertEqual((done['deleted'], [why for _, why in done['failed']]), (0, ['changed']), name)
+        self.assertLessEqual(set(same), set(self.screen.card.files))
+        # What is read of the new card can be deleted from it, and what was read of the old one is forgotten.
+        root = {one['name']: one for one in (await self.storage.files('s'))['entries']}
+        self.assertEqual((await self.storage.delete('s', [root['DCIM']['key']]))['deleted'], 1)
+        self.assertNotIn('/DCIM/mine.jpg', self.screen.card.files)
+
+    async def test_several_at_once_stop_when_the_card_is_another(self):
+        keys = [one['key'] for one in (await self.storage.files('s'))['entries']]
+        self.exchange({'/DCIM/mine.jpg': (b'the only copy', OLD), '/recipes.pdf': (b'p' * 500, OLD)})
+        done = await self.storage.delete('s', keys)
+        self.assertEqual((done['deleted'], {why for _, why in done['failed']}, len(done['failed'])), (0, {'changed'}, len(keys)))
+        self.assertIn('/recipes.pdf', self.screen.card.files)
+
+    async def test_no_picture_of_the_card_before_is_shown_for_the_one_after(self):
+        self.screen.card.files['/a.jpg'] = (photo(), OLD)
+        self.screen.n += 1
+        self.hear()
+        [one] = [one for one in (await self.storage.files('s'))['entries'] if one['name'] == 'a.jpg']
+        self.exchange({'/a.jpg': (photo(colour=(250, 10, 10)), OLD)})
+        with self.assertRaises(Fault) as refused:
+            await self.storage.large('s', one['key'])
+        self.assertEqual(refused.exception.why, 'changed')
+
+    async def test_a_folder_stays_with_a_screen_that_names_no_card(self):
+        [folder] = [one for one in (await self.storage.files('s'))['entries'] if one['folder']]
+        self.storage.desk('s').word = ''
+        self.assertEqual((await self.storage.delete('s', [folder['key']]))['failed'], [(folder['key'], 'changed')])
+
+    async def test_a_file_that_stood_there_already_is_not_taken_away_with_a_cancelled_one(self):
+        raw = b'b' * 5000
+        self.screen.card.files['/same.bin'] = (raw, OLD)
+        desk = self.storage.desk('s')
+        desk.undone['gone'] = ('/same.bin', len(raw))
+        self.storage._undo(desk, '/same.bin', len(raw), 'application/json', b'{"ok": true, "there": true, "time": 5, "n": 1}')
+        self.assertEqual((desk.jobs, self.screen.card.files['/same.bin'][0]), ([], raw))
+
     async def test_a_cancelled_file_is_let_go_and_the_rest_goes_on(self):
         self.screen.hold = asyncio.Event()
         first, second = self.put('a.bin', b'a' * 3_000_000, album=False), self.put('b.bin', b'b' * 10, album=False)
@@ -400,6 +499,27 @@ class WithAScreen(unittest.IsolatedAsyncioTestCase):
         await self.until(second, 'done')
         self.assertNotIn('/a.bin', [path for path in self.screen.card.files if path == '/a.bin' and self.storage.desk('s').uploads.get(first)])
         self.assertEqual(self.storage.watch('s', [first])[0]['why'], 'lost')
+
+    async def test_a_file_cancelled_while_the_screen_finishes_it_goes_again(self):
+        """Seen on a real screen (2026-12-13): all bytes were there, the person cancelled, and the photo stood on the card."""
+        real, gate, there = self.screen.do_put, asyncio.Event(), asyncio.Event()
+        async def do_put(http, job):
+            done = await real(http, job)
+            there.set()
+            await gate.wait()
+            return done
+        self.screen.do_put = do_put
+        number = self.put('a.jpg', photo())
+        await asyncio.wait_for(there.wait(), 8)
+        self.assertIn('/Tessera/photos/a.jpg', self.screen.card.files)
+        self.storage.cancel('s', number)
+        gate.set()
+        for _ in range(400):
+            if self.screen.seen and self.screen.seen[-1][0] == 'delete' and not self.storage.desk('s').current:
+                break
+            await asyncio.sleep(0.01)
+        self.assertEqual([path for path in self.screen.card.files if path.startswith('/Tessera/photos/')], [])
+        self.assertEqual((self.storage.desk('s').undone, await self.storage.photos('s')), ({}, []))
 
     async def test_a_page_that_went_away_takes_its_files_along(self):
         self.screen.hold = asyncio.Event()

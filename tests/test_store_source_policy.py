@@ -2,6 +2,8 @@
 
 Normal main/create_app are live. Session/HA transport, listener/runner lifetimes,
 long-lived gather and non-firmware startup callbacks are disclosed synthetic seams.
+Re-anchored to 0.4.127: the controllers' start methods replace the inline plugins_counting_start
+of 0.4.124.
 This is not full app/image startup or whole-program no-OTA certification.
 """
 import asyncio
@@ -29,8 +31,8 @@ class StorePolicy(unittest.TestCase):
         core.set_version(None)
 
     def test_store_version_is_not_a_firmware_tag(self):
-        core.set_version('0.4.124.3')
-        self.assertEqual(core.APP_VERSION, '0.4.124.3')
+        core.set_version('0.4.127.1')
+        self.assertEqual(core.app_version(), '0.4.127.1')
         for channel in (None, 'main', 'dev'):
             core.set_channel(channel)
             self.assertIsNone(core.release_ref())
@@ -38,9 +40,9 @@ class StorePolicy(unittest.TestCase):
 
     def test_manager_provenance_is_independent_and_fixed(self):
         policy = importlib.import_module('store_policy')
-        self.assertEqual(policy.MANAGER_VERSION, '0.4.124')
-        self.assertEqual(policy.MANAGER_COMMIT, 'f4f30b3d0f4e85e82401521c24e67c83370490bd')
-        self.assertEqual(policy.STORE_VERSION, '0.4.124.3')
+        self.assertEqual(policy.MANAGER_VERSION, '0.4.127')
+        self.assertEqual(policy.MANAGER_COMMIT, '3e48ff736c33a559fa1f80bb81fb7804f2db7698')
+        self.assertEqual(policy.STORE_VERSION, '0.4.127.1')
         self.assertIsNone(policy.FIRMWARE_POLICY)
         with patch.dict(os.environ, {'SCREEN_CHANNEL': 'dev', 'GITHUB_REF': 'main'}):
             self.assertTrue(policy.automatic_firmware_held())
@@ -103,7 +105,7 @@ class ExplicitExistingProfile(unittest.IsolatedAsyncioTestCase):
             owner = firmware.Firmware(tmp, tmp)
             owner.run = AsyncMock()
             core.set_channel('main')
-            core.set_version('0.4.124.3')
+            core.set_version('0.4.127.1')
             try:
                 with patch('shutil.which', return_value='/synthetic/esphome'), patch('subprocess.Popen', side_effect=AssertionError('native process')):
                     owner.start({'file':'hall.yaml', 'action':'build'})
@@ -142,8 +144,17 @@ class SyntheticStartup(unittest.IsolatedAsyncioTestCase):
             manager.screen = lambda key: {'id': key, 'online': True}
             manager.updates.resolve = lambda screen: ('hall.yaml', 'hall.invalid')
             plugin._waited = set()
-            for name in ('links', 'live', 'talks', 'files', 'storage'):
+            # 0.4.127: main() also passes manager.zoom to picture_links.web_app (patched to None).
+            for name in ('links', 'live', 'talks', 'files', 'storage', 'zoom'):
                 setattr(manager, name, object())
+            # 0.4.127 controller starts (Builds, Reports) and Manager.loops: inert, no IO.
+            manager.build_server = SimpleNamespace(start=Mock())
+            manager.build_files = SimpleNamespace(measure=AsyncMock())
+            manager.feedback = SimpleNamespace(start=Mock())
+            manager.reports = SimpleNamespace(watch=Mock())
+            manager.loops = lambda: []
+            # 0.4.127 Preview controller: the drawn-text ahead cache hooks are assigned in __init__.
+            manager.ahead = SimpleNamespace(draw=None, versions=None)
             manager.ha = SimpleNamespace(online=True)
             manager.updates.busy = lambda: False
             manager.updates.screen = lambda key: {'id':key,'online':True}
@@ -166,9 +177,10 @@ class SyntheticStartup(unittest.IsolatedAsyncioTestCase):
                 def __init__(self, app, **kw): self.app = app
                 async def setup(self):
                     if self.app is None: return
+                    # 0.4.127: startup wiring moved from an inline plugins_counting_start to the
+                    # controllers' own start methods; every startup callback runs here.
                     for callback in self.app.on_startup:
-                        if callback.__name__ == 'plugins_counting_start':
-                            await callback(self.app)
+                        await callback(self.app)
                 async def cleanup(self):
                     task = getattr(plugin, 'counting_task', None)
                     if task:
@@ -191,7 +203,7 @@ class SyntheticStartup(unittest.IsolatedAsyncioTestCase):
                 await asyncio.sleep(0)
             stack.enter_context(patch.dict(os.environ, {'SUPERVISOR_TOKEN':'synthetic-placeholder-not-a-credential', 'SCREEN_DATA':str(data)}, clear=True))
             stack.enter_context(patch.object(server, 'ClientSession', return_value=session))
-            stack.enter_context(patch.object(server, 'addon_self', AsyncMock(return_value=('00a6d3d1_esp_screen_manager','0.4.124.3'))))
+            stack.enter_context(patch.object(server, 'addon_self', AsyncMock(return_value=('00a6d3d1_esp_screen_manager','0.4.127.1'))))
             stack.enter_context(patch.object(server, 'HomeAssistant', return_value=SimpleNamespace(run=AsyncMock())))
             stack.enter_context(patch.object(server, 'Manager', return_value=route_manager))
             stack.enter_context(patch.object(server, 'create_app', side_effect=make_app))
@@ -207,7 +219,9 @@ class SyntheticStartup(unittest.IsolatedAsyncioTestCase):
             plugin.loop = AsyncMock()
             with patch('socket.socket.connect', side_effect=AssertionError('network')), patch('socket.socket.bind', side_effect=AssertionError('listener')), patch('subprocess.Popen', side_effect=AssertionError('process')):
                 await server.main()
-            self.assertIn('plugins_counting_start', callback_names)
+            self.assertTrue(callback_names)
+            # The Plugins controller's start sets counting_task; the held policy keeps resume_task unset.
+            self.assertIsNotNone(getattr(plugin, 'counting_task', None))
             self.assertIsNone(getattr(plugin, 'resume_task', None))
             plugin._queue.assert_not_called()
             plugin.apply.assert_not_called()

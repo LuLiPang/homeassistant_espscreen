@@ -232,13 +232,12 @@
     },
     "tile": {
       "tap_to_open": "點一下開啟",
+      "tap_again": "再點一次",
       "page": "頁面 {n}",
       "refused": "已拒絕",
       "command_sent": "指令已送出…",
       "updating": "正在更新…",
-      "confirmed": "已獲 Home Assistant 確認",
-      "no_answer": "無回應",
-      "tap_again": "再點一次"
+      "no_response": "無回應"
     },
     "alert": {
       "notification": "通知",
@@ -287,6 +286,7 @@
       "pause_cleaning": "暫停清掃",
       "pause": "暫停",
       "resume": "繼續",
+      "starting": "正在啟動…",
       "start_cleaning": "開始清掃",
       "clean": "清掃",
       "dock": "回充",
@@ -366,7 +366,13 @@
       "live": "即時",
       "recording": "錄製中",
       "tap_to_view": "點一下查看",
-      "no_image_yet": "尚無畫面"
+      "no_image_yet": "尚無畫面",
+      "zoom": "縮放",
+      "privacy_on": "隱私模式已開啟",
+      "privacy_hint": "攝影機看不到也聽不到任何東西",
+      "privacy_end": "關閉",
+      "controls": "控制",
+      "hold": "按住"
     },
     "calibration": {
       "title": "請跟著校準精靈操作",
@@ -540,6 +546,12 @@
         "vertical": "垂直擺動",
         "horizontal": "水平擺動"
       },
+      "climate_row": {
+        "fan_mode": "風速模式",
+        "swing_mode": "擺動模式",
+        "mode": "模式",
+        "operation_mode": "運作模式"
+      },
       "alarm": {
         "disarmed": "警戒解除",
         "armed_home": "在家警戒",
@@ -639,12 +651,6 @@
         "wnw": "西北西",
         "nw": "西北",
         "nnw": "北北西"
-      },
-      "climate_row": {
-        "fan_mode": "風速模式",
-        "mode": "模式",
-        "operation_mode": "運作模式",
-        "swing_mode": "擺動模式"
       }
     },
     "navigation": {
@@ -678,23 +684,23 @@
       "highest": "最高",
       "inside": "{n} 台裝置",
       "empty": "此期間沒有資料",
-      "batteries": "電池",
+      "storage": "儲能",
       "charged": "充電量",
-      "charging": "充電中",
-      "covered": "占用電量的 {percent}",
-      "cycles": "循環次數",
       "discharged": "放電量",
       "discharged_short": "已放電",
+      "charging": "充電中",
       "discharging": "放電中",
-      "efficiency": "效率",
-      "empty_at": "於 {time} 耗盡",
-      "from_grid": "來自電網",
-      "from_sun": "來自太陽能",
       "full_at": "於 {time} 充滿",
+      "empty_at": "於 {time} 耗盡",
       "of": "{stored} / {capacity}",
-      "storage": "儲能",
+      "from_sun": "來自太陽能",
+      "from_grid": "來自電網",
+      "to_home": "供給家中",
       "to_grid": "送回電網",
-      "to_home": "供給家中"
+      "covered": "占用電量的 {percent}",
+      "cycles": "循環次數",
+      "efficiency": "效率",
+      "batteries": "電池"
     },
     "plugin": {
       "missing": "外掛程式缺失"
@@ -771,6 +777,56 @@
       "offline": "離線",
       "missed_at": "未接通話",
       "no_screens": "沒有其他螢幕可撥"
+    },
+    "zoom": {
+      "people": "在會議中",
+      "everyone": "所有人",
+      "speaker": "揚聲器",
+      "mute_all": "靜音所有人",
+      "waits": "想加入",
+      "hand": "已舉手",
+      "speaks": "發言中",
+      "pinned": "釘選",
+      "asked": "已請求取消靜音",
+      "host": "主持人",
+      "nobody": "還沒有其他人在場",
+      "options": "選項",
+      "sound": "音效"
+    },
+    "clock_page": {
+      "title": "時鐘",
+      "today": "今天",
+      "this_week": "本週",
+      "day_of": "第 {n} 天，共 {total} 天",
+      "days_left": "剩 {n} 天",
+      "time_left": "剩 {hours} 小時 {minutes} 分",
+      "week": "週次",
+      "week_note": "ISO 週次，共 {total}",
+      "day_of_year": "一年中的第幾日",
+      "of_total": "共 {total}",
+      "month": "月份",
+      "month_note": "{month} 月，第 {q} 季",
+      "leap_year": "閏年",
+      "yes": "是",
+      "no": "否",
+      "next_leap": "下一次是 {year}",
+      "year_days": "{n} 天",
+      "zone": "時區",
+      "zone_winter": "{zone}，標準時間",
+      "zone_summer": "{zone}，夏令時間",
+      "summer_time": "夏令時間",
+      "winter_time": "標準時間",
+      "clock_forward": "時鐘快轉一小時",
+      "clock_back": "時鐘回撥一小時",
+      "no_change": "沒有變更",
+      "same_all_year": "全年時間相同",
+      "synced": "已同步",
+      "not_yet": "尚未",
+      "unix": "Unix 時間",
+      "unix_note": "自 1970 年以來的秒數",
+      "moon": "月",
+      "waxing_full": "盈，{date} 為滿月",
+      "waning_new": "殘，{date} 為新月"
     }
   },
   "addon": {
@@ -810,6 +866,7 @@
         "tile_name": "磚格名稱最多 80 位元組。",
         "unknown_settings": "未知的磚格設定。",
         "navigation_size": "導覽磚格為單倍或雙倍寬。",
+        "button_empty": "按鈕至少要有圖示、名稱或第二行文字。",
         "background": "請從調色盤選取粉彩背景顏色。",
         "invalid_setting": "磚格設定無效：{setting}",
         "no_toggle": "這個實體不支援開/關操作。",
@@ -829,14 +886,13 @@
         "map_unsupported": "這台螢幕無法顯示地圖。",
         "map_entities": "地圖最多顯示 {n} 個人與追蹤器、各不重複，加上磚格自己的人。",
         "firmware_first": "這些磚格請先安裝 {version} 或更新的螢幕韌體。",
+        "text_not_built": "此螢幕的韌體沒有範本磚塊；需要至少 8 MB 快閃記憶體。",
+        "todo_not_built": "此螢幕的韌體沒有待辦磚塊；需要至少 8 MB 快閃記憶體。",
+        "call_not_built": "此螢幕的韌體沒有通話磚塊；需要支援即時影像且配有麥克風及喇叭的螢幕。",
         "entity_gone": "選取的實體已不存在。請找出新的實體。",
         "ids_too_long": "這些磚格的實體 ID 加起來太長，一條送給螢幕的訊息放不下；請移除幾個磚格。",
         "favorite_play": "請選擇這個「我的最愛」要播放的內容。",
-        "text_template": "模板磚格需要一個不超過 4000 字元的模板。",
-        "button_empty": "按鈕至少要有圖示、名稱或第二行文字。",
-        "call_not_built": "此螢幕的韌體沒有通話磚塊；需要支援即時影像且配有麥克風及喇叭的螢幕。",
-        "text_not_built": "此螢幕的韌體沒有範本磚塊；需要至少 8 MB 快閃記憶體。",
-        "todo_not_built": "此螢幕的韌體沒有待辦磚塊；需要至少 8 MB 快閃記憶體。"
+        "text_template": "模板磚格需要一個不超過 4000 字元的模板。"
       },
       "top_bar": {
         "invalid": "頂欄無效；請重新整理管理頁面。",
@@ -1150,23 +1206,24 @@
       "steps": {
         "request": "這個步驟不存在於這台螢幕上。"
       },
+      "map_picture_none": "現在無法讀取這台機器人的地圖。",
       "button_image": "這不是應用程式可讀取的圖片。請試用 JPEG、PNG 或 HEIC。",
       "storage": {
-        "changed": "檔案已在這段時間內變更，沒有刪除任何檔案。",
-        "broken": "檔案未完整傳送，請重試。",
-        "busy": "螢幕目前忙碌，請稍後再試。",
-        "card": "SD 卡拒絕寫入，可能已磨損、鎖定或不是原廠卡。",
-        "enough": "已有兩個檔案正在傳送，請稍後再試。",
-        "exists": "SD 卡上已有同名檔案。",
-        "full": "SD 卡空間不足。",
-        "gone": "SD 卡已從螢幕取出。",
-        "large": "檔案太大，單次上限為 50 MB。",
-        "layout": "請先為螢幕建立版面，再管理 SD 卡。",
-        "lost": "App 已重啟，請重新加入該檔案。",
-        "missing": "SD 卡上已找不到該檔案。",
         "offline": "螢幕目前沒有回應。",
-        "unknown": "此螢幕的韌體尚不支援此功能。",
-        "unreadable": "Tessera 無法讀取這張照片。"
+        "layout": "請先為螢幕建立版面，再管理 SD 卡。",
+        "gone": "SD 卡已從螢幕取出。",
+        "missing": "SD 卡上已找不到該檔案。",
+        "full": "SD 卡空間不足。",
+        "exists": "SD 卡上已有同名檔案。",
+        "changed": "SD 卡或檔案在其間變更了。刪除前請再確認一次。",
+        "broken": "檔案未完整傳送，請重試。",
+        "card": "SD 卡拒絕寫入，可能已磨損、鎖定或不是原廠卡。",
+        "large": "檔案太大，單次上限為 50 MB。",
+        "unreadable": "Tessera 無法讀取這張照片。",
+        "busy": "螢幕目前忙碌，請稍後再試。",
+        "enough": "已有兩個檔案正在傳送，請稍後再試。",
+        "lost": "App 已重啟，請重新加入該檔案。",
+        "unknown": "此螢幕的韌體尚不支援此功能。"
       }
     },
     "status": {
@@ -1175,6 +1232,7 @@
       "applying": "正在套用版面配置",
       "applied": "版面配置已套用",
       "firmware_needed": "版面配置已儲存；這些磚格需要 {version} 以上版韌體",
+      "not_built": "版面已儲存，但此螢幕的韌體無法顯示其中部分磚塊。",
       "too_large": "版面配置已儲存；對單一螢幕訊息來說太大，請移除幾個磚格",
       "sent": "已送至 Home Assistant",
       "offline": "螢幕離線；變更已儲存",
@@ -1186,8 +1244,7 @@
         "resend_needed": "需要重送",
         "ready": "可以開始磚格設定",
         "error": "錯誤：{reason}"
-      },
-      "not_built": "版面已儲存，但此螢幕的韌體無法顯示其中部分磚塊。"
+      }
     },
     "updates": {
       "offline": "螢幕離線；將於下次重試。",
@@ -1256,7 +1313,9 @@
           "map": "地圖",
           "rooms": "房間選擇",
           "routines": "例行程序",
-          "map_rooms": "地圖與房間"
+          "map_rooms": "地圖與房間",
+          "floor": "樓層",
+          "floor_wood": "木地板"
         },
         "cover": {
           "buttons": "開啟、停止、關閉",
@@ -1380,7 +1439,7 @@
         },
         "tap_sound": {
           "label": "觸碰音效",
-          "hint": "螢幕感應到觸碰或按鍵的瞬間會發出短促的咔噠聲，此時電子紙尚未印出回應。"
+          "hint": "螢幕感應到觸碰或按鍵的瞬間會發出短促的咔噠聲。"
         },
         "greys": {
           "label": "灰階",
@@ -1463,7 +1522,7 @@
         },
         "action": {
           "label": "操作",
-          "help": "一個 Home Assistant 操作，例如 script.open_gate 或 light.turn_off，在任何螢幕按下按鈕時執行一次。`data` 給定它的欄位（entity_id、brightness……）。逾時或有新警示抵達時不會執行。僅能透過 esp_screens_show_alert 事件使用。"
+          "help": "一個 Home Assistant 操作，例如 script.open_gate 或 light.turn_off，在任何螢幕按下按鈕時執行一次。`data` 給定它的欄位（entity_id、brightness……）。逾時時不會執行。僅能透過 esp_screens_show_alert 事件使用。"
         },
         "screen": {
           "label": "螢幕",
@@ -1491,7 +1550,7 @@
         "ok": "按鈕被按下了",
         "button2": "第二個按鈕被按下了",
         "timeout": "逾時時間到了",
-        "replaced": "一則新警示覆蓋了它",
+        "replaced": "同一則警示又來了，或已有超過五則",
         "remote": "Home Assistant 送來 dismiss_alert"
       }
     },
@@ -1669,6 +1728,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "現在",
+        "none": "沒有會議"
+      },
       "builtin": {
         "clock": "時鐘",
         "nightstand": "床頭鐘",
@@ -1751,35 +1814,36 @@
         "music": "音樂"
       },
       "saver": {
-        "faces": {
-          "bauhaus": "包浩斯",
-          "classic": "經典",
-          "digital": "數字",
-          "dots": "圓點",
-          "fan": "扇形",
-          "glass": "玻璃",
-          "lcd": "LCD",
-          "onedot": "單點",
-          "pride": "彩虹",
-          "ring": "圓環",
-          "stack": "堆疊",
-          "sun": "太陽",
-          "wander": "漫遊時針",
-          "words": "文字"
-        },
-        "face": "時鐘樣式",
+        "title": "螢幕保護程式",
+        "show": "待機時顯示",
         "first": "優先顯示",
-        "kinds": {
-          "camera": "相機",
-          "clock": "時鐘",
-          "media": "播放中的音樂",
-          "photos": "相片"
-        },
+        "face": "時鐘樣式",
         "media_face": "音樂樣式",
         "photos_face": "相片樣式",
-        "show": "待機時顯示",
         "standard": "標準",
-        "title": "螢幕保護程式"
+        "kinds": {
+          "media": "播放中的音樂",
+          "photos": "相片",
+          "camera": "相機",
+          "clock": "時鐘"
+        },
+        "faces": {
+          "digital": "數字",
+          "glass": "玻璃",
+          "classic": "經典",
+          "bauhaus": "包浩斯",
+          "stack": "堆疊",
+          "ring": "圓環",
+          "fan": "扇形",
+          "sun": "太陽",
+          "dots": "圓點",
+          "words": "文字",
+          "lcd": "LCD",
+          "wander": "漫遊時針",
+          "onedot": "單點",
+          "pride": "彩虹",
+          "sky": "天氣"
+        }
       }
     },
     "doorbell": {
@@ -1843,6 +1907,28 @@
     },
     "sounds": {
       "test": "鈴聲測試"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "自動化會將螢幕帶入您的 Zoom 會議。它的麥克風、音效與攝影機除非您開啟，否則都會保持關閉。",
+        "planned": "在排定的時間",
+        "planned_hint": "還沒有人在裡面時也一樣",
+        "started": "實際開始時",
+        "started_hint": "有人進入後約半分鐘內",
+        "ended": "結束後",
+        "ended_hint": "大家離開後約半分鐘內",
+        "title": "標題",
+        "meeting": "會議",
+        "meeting_hint": "會議號碼，或填 next 使用清單中的下一場",
+        "start": "排定時間",
+        "join": "加入會議",
+        "join_hint": "它會醒來並進入會議。",
+        "microphone": "麥克風",
+        "speaker": "音效",
+        "camera": "攝影機",
+        "leave": "離開會議",
+        "leave_hint": "會議會為其他人繼續進行"
+      }
     }
   },
   "editor": {
@@ -1880,9 +1966,14 @@
       "ideas": "使用靈感"
     },
     "api": {
-      "failed": "沒有成功。請重新整理頁面後再試一次。"
+      "failed": "沒有成功。請重新整理頁面後再試一次。",
+      "no_answer": "Home Assistant 來不及回應。"
     },
     "copy": {
+      "map_prompt": {
+        "copied": "已複製請求",
+        "selected": "複製失敗。請自行選取文字。"
+      },
       "api_key": {
         "copied": "API 金鑰已複製。",
         "selected": "API 金鑰已選取。請按 Ctrl+C 或 Command+C 複製。"
@@ -1962,7 +2053,10 @@
         "downloaded": "韌體已下載。請用 ESPHome Web 刷入螢幕。",
         "not_flashed": "尚未安裝：韌體與 USB → {file}。",
         "adding": "已在您的 Wi-Fi 上。正在準備…",
-        "failed": "Tessera 無法自行把它加入 Home Assistant。請在「設定 → 裝置與服務」加入，並使用下方的 API 金鑰。"
+        "failed": "Tessera 無法自行把它加入 Home Assistant。請在「設定 → 裝置與服務」加入，並使用下方的 API 金鑰。",
+        "broken_off": "尚未在螢幕上。",
+        "stopped": "安裝已停止。",
+        "resume": "繼續安裝"
       },
       "copy_api_key": "複製 API 金鑰",
       "files": "下載螢幕檔案",
@@ -2167,17 +2261,18 @@
         "pages_label": "頁面",
         "pages": "拖曳頁碼可移動頁面；其餘功能在其 ··· 選單中。",
         "map_label": "地圖",
-        "map": "顯示每個「跳到頁面」磚格的目的地。",
-        "preview_label": "預覽",
-        "preview": "試試滑動與頁面磚格。不會切換家中的任何裝置。"
+        "map": "顯示每個「跳到頁面」磚格的目的地。"
       },
       "copy_needs_migration": "請先開啟來源螢幕一次，讓它的版面配置轉存到頁面，之後再複製。",
       "removed_several": "已移除 {n} 個磚格"
     },
     "page": {
       "label": "頁面 {page}",
+      "updating": "更新中",
+      "updating_hint": "這些磚格是上次造訪時的內容。正在更新。",
       "remove": "移除頁面",
       "edit_bar": "編輯頂欄",
+      "edit_pager": "頁面列與 Dock 設定",
       "move_title": "將這頁拖到列中的另一個位置，或使用 ← 與 →",
       "move_aria": "移動頁面 {page}",
       "cell": {
@@ -2237,6 +2332,8 @@
       "resize": "拖曳可調整庫的大小",
       "filter_label": "依類型篩選",
       "no_room": "無房間",
+      "room_all": "顯示全部 {n}",
+      "room_fewer": "顯示較少",
       "plugins": "外掛程式",
       "tiles": {
         "view": "庫顯示實體的方式",
@@ -2314,6 +2411,8 @@
       "watch": "大字",
       "forecast": "每日預報",
       "hourly": "逐小時預報",
+      "glow": "充滿光",
+      "sky": "天空",
       "graph": "曲線圖",
       "meter": "儀表",
       "digital": "數位時鐘",
@@ -2325,16 +2424,16 @@
       "cover": "專輯封面",
       "map": "地圖",
       "favorite": "收藏",
-      "corner": "角落",
-      "fan": "扇形",
-      "lcd": "LCD",
-      "onedot": "單點",
-      "pride": "彩虹",
-      "ring": "圓環",
       "stack": "堆疊",
+      "corner": "角落",
+      "ring": "圓環",
+      "fan": "扇形",
       "sun": "太陽",
+      "words": "文字",
+      "lcd": "LCD",
       "wander": "漫遊時針",
-      "words": "文字"
+      "onedot": "單點",
+      "pride": "彩虹"
     },
     "sizes": {
       "single": "一般",
@@ -2365,6 +2464,11 @@
         "watch": "大字數值",
         "forecast": "每日預報",
         "hourly": "每小時預報",
+        "glow": "充滿光",
+        "sky": "天空",
+        "glow_hint": "整個磚格就是燈的光，會隨調光程度而變。手指滑過可調暗，點擊可切換，長按可顯示其卡片。",
+        "sky_hint": "磚格就是外面的天空：飄動的雲、雨、雪與星星，並標示溫度。",
+        "scene_needs_board": "這台螢幕沒有記憶體繪製這個，因此會顯示標準磚格。",
         "graph": "圖表",
         "meter": "儀表",
         "sunpath": "太陽路徑",
@@ -2388,22 +2492,22 @@
         "favorite": "我的最愛",
         "favorite_hint": "這個播放器的某個播放清單、專輯或藝人；點擊喇叭即開始播放，播放中點擊會暫停，長按會開啟播放器。會繪製圖片的螢幕會用它的封面鋪滿磚格。",
         "favorite_needs_firmware": "我的最愛需要韌體 0.24.0 或更新版本：儲存後請在螢幕上按「更新」。",
-        "corner": "角落",
-        "fan": "扇形",
-        "lcd": "LCD",
-        "onedot": "單點",
-        "pride": "彩虹",
-        "ring": "圓環",
         "stack": "堆疊",
+        "corner": "角落",
+        "ring": "圓環",
+        "fan": "扇形",
         "sun": "太陽",
+        "words": "文字",
+        "lcd": "LCD",
         "wander": "漫遊時針",
-        "words": "文字"
+        "onedot": "單點",
+        "pride": "彩虹"
       },
+      "clock_seconds": "秒",
       "refresh": {
         "label": "更新頻率",
         "seconds": "每 {n} 秒",
         "live": "即時",
-        "paused": "即時暫停",
         "cap": "這個螢幕最多同時即時播放 {n} 個攝影機，其餘每 15 秒顯示一張畫面。改播兩個攝影機時，每個都會比播四個時更流暢。",
         "cap_one": "這個螢幕一次只即時播放一個攝影機，其餘每 15 秒顯示一張畫面。",
         "streams": "所有螢幕共已使用 {most} 個即時串流中的 {used} 個。超出數量的攝影機每 15 秒顯示一張畫面。"
@@ -2555,6 +2659,90 @@
         "50": "50%",
         "100_hint": "Home Assistant 的規則：0% 為關閉，100% 為全開。",
         "50_hint": "適用於 50% 時全開、0% 與 100% 時關閉（正反兩向皆然）的百葉窗，例如 SwitchBot Blind Tilt。"
+      },
+      "map_picture": {
+        "title": "您自己的地圖",
+        "hint": "您自己的平面圖會取代機器人繪製的地圖。它屬於機器人：您設定一次後，所有螢幕上的每個磚格都會有它。機器人會繼續在上面行駛。",
+        "none": "現在無法讀取這台機器人的地圖。",
+        "robots": "機器人自己的地圖",
+        "download": "下載這張地圖",
+        "use": "為 {robot} 選擇平面圖",
+        "belongs": "{robot} 的標準。",
+        "belongs_map": "{robot} 在地圖 {map} 上的標準。",
+        "screens": "現在顯示於 {screens}。之後新增的螢幕也會顯示。",
+        "another": "另一張圖片",
+        "place": "放置",
+        "place_hint": "拖曳您的圖片，直到它的牆與機器人的牆重合。",
+        "size": "大小",
+        "again": "重新鋪設",
+        "done": "完成",
+        "remove": "使用機器人的地圖",
+        "remove_ask": "要改回使用機器人自己的地圖嗎？您的圖片將被移除。",
+        "prompt_title": "交給 AI 繪製",
+        "prompt": "以乾淨、現代風格重新繪製這張平面圖。每道牆、門孔與房間都保持完全相同的位置與大小，整張圖片保持 1536 x 1024 像素與相同邊距。正上方視角，無透視、無文字、無標籤、無家具（除非原圖中有繪製）。每個房間柔和的顏色、清晰的牆、純色背景。",
+        "prompt_copy": "複製這個請求"
+      },
+      "camera_controls": {
+        "title": "控制",
+        "panel": "完整畫面中的面板",
+        "panel_hint": "開啟攝影機時，顯示在畫面旁邊或下方：方向、縮放與隱私模式。其他開關則獨立成一頁。",
+        "found": "在 {device} 上找到：一切都會自行設定。請關閉不想要的項目，或選擇其他實體。",
+        "none": "在這台攝影機的裝置上，沒有找到可用來控制或切換的項目。請為您想要的每個部分選擇實體。",
+        "auto": "偵測到：{name}",
+        "auto_none": "未找到",
+        "off": "關閉",
+        "roles": {
+          "move": "方向",
+          "home": "守衛點",
+          "zoom": "縮放",
+          "presets": "位置",
+          "mode": "日夜",
+          "privacy": "隱私模式",
+          "tracking": "追蹤",
+          "ir": "紅外線",
+          "light": "燈",
+          "sleep": "睡眠",
+          "siren": "警報器"
+        }
+      },
+      "cover": {
+        "title": "窗簾與遮陽",
+        "auto": "自動（{what}）",
+        "kind": "遮蔽物類型",
+        "kind_hint": "從 Home Assistant 讀取。若與實際類型不符，請改選。",
+        "kind_unknown": "Home Assistant 未提供類型，請在此選擇。",
+        "kinds": {
+          "curtain": "窗簾",
+          "shade": "捲簾",
+          "blind": "百葉窗",
+          "shutter": "捲門",
+          "awning": "遮陽篷",
+          "garage": "車庫門",
+          "gate": "大門",
+          "panel": "平板"
+        },
+        "closes": "關閉方向",
+        "sides": {
+          "sides": "從兩側",
+          "left": "從左側",
+          "right": "從右側",
+          "top": "從頂部",
+          "bottom": "從底部"
+        },
+        "look": "樣式",
+        "looks": {
+          "flat": "平面",
+          "window": "窗景",
+          "real": "擬真"
+        },
+        "look_hints": {
+          "flat": "使用純色區塊，清晰簡潔。",
+          "window": "呈現窗前遮蔽物，白天可見外面光線，夜間變暗。",
+          "real": "呈現織紋、牆面和戶外庭園。關閉時室內會變暗。"
+        },
+        "fabric": "布料顏色",
+        "fabric_auto": "使用樣式預設色",
+        "fabric_aria": "布料：{name}"
       },
       "sub": {
         "label": "第二行",
@@ -2777,7 +2965,6 @@
           "blue-grey": "藍灰色"
         }
       },
-      "anchor_hint": "點擊它的圖示可改選另一個，點擊它的名稱可替磚格更名",
       "grow": {
         "title": "可容納更多控制",
         "applied": "這個磚格在 {columns} × {rows} 下放得下更多控制。選取要顯示的內容；之後可在「控制」中修改。",
@@ -2881,6 +3068,8 @@
         "who": "通話對象",
         "who_hint_all": "點擊會開啟螢幕清單。",
         "who_hint_one": "點擊會立即呼叫這個螢幕。",
+        "who_hint_zoom": "磚格會顯示是哪場會議、什麼時候。點擊即可加入。",
+        "next_zoom": "下一場 Zoom 會議",
         "everyone": "從清單中選擇",
         "kind": "通話類型",
         "kind_hint": "影像通話需要兩邊螢幕都啟用 Screen camera 外掛程式的 Video 部分，否則只有聲音。",
@@ -2892,146 +3081,111 @@
         "view_only": "這塊開發板只能顯示數值：在螢幕上修改需要快閃記憶體 8 MB 或以上的開發板。"
       },
       "button": {
-        "wizard": {
-          "add_value": "也設定數值（選用）",
-          "and_then": "接著",
-          "ask_hold": "長按要做什麼？",
-          "ask_tap": "點按要做什麼？",
-          "back": "返回",
-          "cancel": "取消",
-          "change": "變更",
-          "custom_hint": "進階用法：以 domain.action 指定 Home Assistant 動作，資料用 JSON 表示。",
-          "custom_wrong": "請輸入 domain.action 格式的動作，以及包含名稱和值的 JSON 資料。",
-          "hints": {
-            "automation": "立即執行自動化，無論其觸發條件為何。",
-            "device": "燈光、開關、百葉窗、媒體播放器等。",
-            "press": "例如門鈴、重新啟動或遙控器。",
-            "scene": "使用你在 Home Assistant 設定的情境。",
-            "script": "執行一連串步驟。"
-          },
-          "in_house": "家中裝置",
-          "kinds": {
-            "automation": "執行自動化",
-            "custom": "其他動作（進階）",
-            "device": "控制裝置",
-            "press": "按下按鈕",
-            "scene": "啟用情境",
-            "script": "執行指令碼"
-          },
-          "more_actions": "另有 {n} 個動作",
-          "next": "下一步",
-          "no_room": "未指定房間",
-          "on_screen": "螢幕上",
-          "search": "依名稱或房間搜尋",
-          "then_go": "接著前往頁面",
-          "then_line": "接著前往 {page}",
-          "which": {
-            "automation": "哪個自動化？",
-            "device": "哪個裝置？",
-            "press": "哪個按鈕？",
-            "scene": "哪個情境？",
-            "script": "哪個指令碼？"
-          },
-          "which_page": "哪一頁？"
-        },
+        "does": "按鈕功能",
+        "tap": "點按",
+        "hold": "長按",
+        "tap_hint": "短按時執行的動作。",
+        "hold_hint": "按住一會兒時執行的動作，可省略。",
+        "page_n": "第 {n} 頁",
+        "no_entities": "未找到項目",
         "action": "動作",
-        "align": "圖示與文字",
-        "align_center": "置中",
-        "align_left": "靠左",
-        "align_right": "靠右",
+        "data": "資料",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "stay": "留在此頁",
         "ask": "先確認",
         "ask_hint": "第一次點按會要求確認，四秒內再按才執行。適合車庫門或門鎖。",
+        "line": "第二行",
+        "line_hint": "顯示在名稱下方的文字，可省略。",
+        "color": "顏色",
+        "color_hint": "文字和圖示會自動選擇白色或深色，以便閱讀。",
+        "neutral": "中性色",
+        "white": "白色",
         "black": "黑色",
         "bold": "醒目色",
         "bold_hint": "直接使用所選顏色，讓按鈕更醒目。關閉時改用柔和色調。",
-        "color": "顏色",
-        "color_hint": "文字和圖示會自動選擇白色或深色，以便閱讀。",
-        "data": "資料",
-        "data_placeholder": "\"brightness_pct\": 30",
-        "does": "按鈕功能",
-        "hold": "長按",
-        "hold_hint": "按住一會兒時執行的動作，可省略。",
+        "align": "圖示與文字",
+        "align_left": "靠左",
+        "align_center": "置中",
+        "align_right": "靠右",
+        "size": "文字大小",
+        "size_hint": "名稱太長時會捲動顯示。",
+        "size_auto": "自動",
+        "size_s": "S",
+        "size_m": "M",
+        "size_l": "L",
+        "size_xl": "XL",
+        "icon_size": "圖示大小",
+        "icon_size_hint": "按鍵有空間時才使用大型。",
+        "icon_size_normal": "標準",
+        "icon_size_large": "大型",
         "kinds": {
-          "automation": "執行自動化",
-          "back": "返回",
-          "custom": "執行動作",
-          "home": "前往第 1 頁",
           "none": "不執行",
           "page": "前往頁面",
-          "press": "按下按鈕",
+          "back": "返回",
+          "home": "前往第 1 頁",
+          "standby": "待機",
+          "settings": "開啟設定",
           "scene": "啟用情境",
           "script": "執行指令碼",
-          "settings": "開啟設定",
-          "standby": "待機",
+          "automation": "執行自動化",
           "toggle": "切換",
+          "turn_on": "開啟",
           "turn_off": "關閉",
-          "turn_on": "開啟"
+          "press": "按下按鈕",
+          "custom": "執行動作"
         },
-        "line": "第二行",
-        "line_hint": "顯示在名稱下方的文字，可省略。",
-        "neutral": "中性色",
-        "no_entities": "未找到項目",
-        "page_n": "第 {n} 頁",
         "photo": "相片",
-        "photo_add": "新增相片",
-        "photo_adding": "正在新增…",
         "photo_hint": "把自己的相片拖放、貼上或加入到按鈕。相片會加深以保持文字清晰。",
         "photo_none_here": "此螢幕不顯示相片，按鈕會保留原色。",
         "photo_off": "無",
+        "photo_use": "使用這張相片",
         "photo_remove": "從相片中移除",
         "photo_remove_ask": "要移除這張相片嗎？使用它的按鈕會保留原色。",
+        "photo_add": "新增相片",
+        "photo_adding": "正在新增…",
         "photo_too_large": "相片不得超過 16 MB。",
-        "photo_use": "使用這張相片",
-        "size": "文字大小",
-        "size_auto": "自動",
-        "size_hint": "名稱太長時會捲動顯示。",
-        "size_l": "L",
-        "size_m": "M",
-        "size_s": "S",
-        "size_xl": "XL",
-        "stay": "留在此頁",
-        "tap": "點按",
-        "tap_hint": "短按時執行的動作。",
-        "white": "白色"
-      },
-      "cover": {
-        "auto": "自動（{what}）",
-        "closes": "關閉方向",
-        "fabric": "布料顏色",
-        "fabric_aria": "布料：{name}",
-        "fabric_auto": "使用樣式預設色",
-        "kind": "遮蔽物類型",
-        "kind_hint": "從 Home Assistant 讀取。若與實際類型不符，請改選。",
-        "kind_unknown": "Home Assistant 未提供類型，請在此選擇。",
-        "kinds": {
-          "awning": "遮陽篷",
-          "blind": "百葉窗",
-          "curtain": "窗簾",
-          "garage": "車庫門",
-          "gate": "大門",
-          "panel": "平板",
-          "shade": "捲簾",
-          "shutter": "捲門"
-        },
-        "look": "樣式",
-        "look_hints": {
-          "flat": "使用純色區塊，清晰簡潔。",
-          "real": "呈現織紋、牆面和戶外庭園。關閉時室內會變暗。",
-          "window": "呈現窗前遮蔽物，白天可見外面光線，夜間變暗。"
-        },
-        "looks": {
-          "flat": "平面",
-          "real": "擬真",
-          "window": "窗景"
-        },
-        "sides": {
-          "bottom": "從底部",
-          "left": "從左側",
-          "right": "從右側",
-          "sides": "從兩側",
-          "top": "從頂部"
-        },
-        "title": "窗簾與遮陽"
+        "wizard": {
+          "change": "變更",
+          "back": "返回",
+          "cancel": "取消",
+          "next": "下一步",
+          "ask_tap": "點按要做什麼？",
+          "ask_hold": "長按要做什麼？",
+          "in_house": "家中裝置",
+          "on_screen": "螢幕上",
+          "which_page": "哪一頁？",
+          "search": "依名稱或房間搜尋",
+          "no_room": "未指定房間",
+          "more_actions": "另有 {n} 個動作",
+          "add_value": "也設定數值（選用）",
+          "and_then": "接著",
+          "then_go": "接著前往頁面",
+          "then_line": "接著前往 {page}",
+          "custom_hint": "進階用法：以 domain.action 指定 Home Assistant 動作，資料用 JSON 表示。",
+          "custom_wrong": "請輸入 domain.action 格式的動作，以及包含名稱和值的 JSON 資料。",
+          "kinds": {
+            "device": "控制裝置",
+            "scene": "啟用情境",
+            "script": "執行指令碼",
+            "automation": "執行自動化",
+            "press": "按下按鈕",
+            "custom": "其他動作（進階）"
+          },
+          "hints": {
+            "device": "燈光、開關、百葉窗、媒體播放器等。",
+            "scene": "使用你在 Home Assistant 設定的情境。",
+            "script": "執行一連串步驟。",
+            "automation": "立即執行自動化，無論其觸發條件為何。",
+            "press": "例如門鈴、重新啟動或遙控器。"
+          },
+          "which": {
+            "device": "哪個裝置？",
+            "scene": "哪個情境？",
+            "script": "哪個指令碼？",
+            "automation": "哪個自動化？",
+            "press": "哪個按鈕？"
+          }
+        }
       }
     },
     "precision": {
@@ -3109,10 +3263,8 @@
         "overflow": "放在名稱旁邊放不下",
         "hidden_signal": "訊號良好時隱藏",
         "hidden_link": "全部連線正常時隱藏",
+        "hidden_plugin": "這個螢幕上沒有這個外掛程式",
         "hidden_battery": "電量高於 20 % 時隱藏"
-      },
-      "live": {
-        "looks": "在螢幕上的外觀"
       },
       "analog_sample": "顯示時間的小錶面",
       "content": {
@@ -3140,7 +3292,6 @@
         "none_found": "找不到實體。",
         "plugins": "來自外掛程式"
       },
-      "left_hint": "標題與首頁按鈕：在頁面設定裡",
       "wifi_sample": "這台螢幕自己的訊號",
       "link_sample": "只在 Home Assistant 或 Tessera 離線時顯示",
       "battery_sample": "這台螢幕自己的電量",
@@ -3150,12 +3301,12 @@
       "battery_hint": "螢幕讀取自己的電量，因此 Home Assistant 離線時這個項目仍留在頂欄。圖標隨電量變化，畫法與 Home Assistant 相同，充電時帶有閃電符號。",
       "battery_show_hint": "「僅在電量低時顯示」會讓頂欄保持清爽，直到電量剩 20 % 或更少。",
       "status_firmware": "這個項目從韌體 {version} 開始顯示。更新前，螢幕不會顯示它。",
-      "plugin_item": "顯示它的外掛程式要說的內容，且只在有內容可說時顯示。沒有該外掛程式的螢幕上不會出現。",
+      "plugin_item": "它的外掛程式要說的內容會顯示在這裡，且只在有內容可說時顯示。",
+      "plugin_example": "「{example}」是範例。螢幕會顯示外掛程式在那下的內容，沒有內容時則不顯示。",
       "left_move": "向左移動",
       "right_move": "向右移動",
       "strip": {
         "left_title": "標題與首頁按鈕",
-        "left_hint": "左側 · 在 {page} 的設定裡調整",
         "place": "第 {place} 個項目，共 {count} 個",
         "hint": "輕點頂欄中的項目來設定；左右拖曳可移動，拖出頂欄則移除。",
         "copy": "將這個頂欄複製到其他頁面",
@@ -3227,7 +3378,7 @@
         "standby_off": "請開啟「自動待機」才能使用。",
         "needs_firmware": "請將這台螢幕更新到韌體 {version} 才能使用螢幕保護程式。",
         "no_pictures": "這台螢幕沒有存放圖片的記憶體，因此顯示時鐘。",
-        "lead": "顯示第一個可用的來源",
+        "lead": "由上而下：螢幕顯示第一個有內容可顯示的來源",
         "use": "使用 {name}",
         "kinds": {
           "media": "播放中的音樂",
@@ -3288,16 +3439,17 @@
           "glass": "玻璃",
           "classic": "經典",
           "bauhaus": "包浩斯",
-          "dots": "圓點",
+          "stack": "堆疊",
+          "ring": "圓環",
           "fan": "扇形",
+          "sun": "太陽",
+          "dots": "圓點",
+          "words": "文字",
           "lcd": "LCD",
+          "wander": "漫遊時針",
           "onedot": "單點",
           "pride": "彩虹",
-          "ring": "圓環",
-          "stack": "堆疊",
-          "sun": "太陽",
-          "wander": "漫遊時針",
-          "words": "文字"
+          "sky": "天氣"
         },
         "look": "外觀",
         "look_dark": "深色",
@@ -3306,6 +3458,9 @@
         "numerals": "數字",
         "numerals_none": "無",
         "seconds": "秒針",
+        "library_seconds": "秒",
+        "sky_clock": "顯示時鐘",
+        "sky_clock_hint": "關閉時整個螢幕只剩天氣：沒有時間、日期或溫度。",
         "minute_hand": "分針",
         "minute_hand_hint": "沒有它，時鐘只顯示時針、每十分鐘跳一次，可省電並讓電子紙螢幕更穩定。",
         "face_alone_hint": "這個錶面只顯示時間。溫度與實體只在「經典」和「數位」錶面顯示。",
@@ -3320,6 +3475,12 @@
         "face_standard": "標準",
         "photos_folder": "資料夾",
         "photos_hint": "Home Assistant 媒體裡的資料夾：/media 下的資料夾、Immich、Synology Photos。",
+        "photos_card": "這台螢幕中的 SD 卡",
+        "photos_card_line": "您放在上面的照片",
+        "photos_card_open": "照片",
+        "photos_card_hint": "螢幕會自行顯示這些內容，Home Assistant 離線時也一樣。您新增的照片會在下次變更時加入。",
+        "photos_fit_auto_card_hint": "與螢幕形狀相近的照片會填滿畫面。其他照片會完整顯示於黑色背景上。",
+        "photos_fit_whole_card_hint": "每張照片都完整顯示於黑色背景上。",
         "photos_sources": "媒體",
         "photos_untitled": "未命名",
         "photos_loading": "載入中…",
@@ -3397,7 +3558,7 @@
       "phases": {
         "install": "正在建立並安裝…",
         "verify": "等待螢幕回來…",
-        "settle": "確認它保持穩定…",
+        "settle": "確認它保持穩定。請讓它的電源保持一分鐘…",
         "ready": "已預先建立：排在前面的螢幕通過檢查後即安裝"
       },
       "new_language": "新語言：{name}",
@@ -3492,6 +3653,11 @@
         "text": "由自動化送出、覆蓋整個螢幕的卡片，可顯示在單一或所有螢幕上。速查表提供動作名稱、欄位、圖示與顏色，並有可試用的表單。",
         "detail": "來自自動化的全螢幕通知"
       },
+      "esphome": {
+        "title": "ESPHome 版本",
+        "text": "Tessera 使用已測試的 ESPHome {version} 編譯每台螢幕。更新 Home Assistant 或 ESPHome 應用程式不會改變此版本。",
+        "elsewhere": "在 Tessera 以外使用 ESPHome Device Builder 或自行編譯？請使用 ESPHome {version}，或 {month} 之後的版本。其他版本無法開始編譯。"
+      },
       "build_server": {
         "title": "建置伺服器",
         "intro": "在更快的電腦上建置韌體。Tessera 會將螢幕的 YAML 傳給 ESPHome 建置伺服器，並安裝傳回的結果。伺服器無法處理時，建置會照舊在本處執行。",
@@ -3536,6 +3702,10 @@
         "mismatch_text": "{name} 回覆的憑證指紋與您確認過的不同。如果您重新安裝過它，請重新配對。",
         "send": "在此伺服器上建置螢幕",
         "send_hint": "關閉時，或伺服器無法連線時：建置會在本處執行。",
+        "symbols": "保留除錯資訊",
+        "symbols_hint": "用於找出崩潰原因。開啟並更新螢幕後，讀取下次崩潰所需的檔案會保留在這裡。下載時間會變長。",
+        "symbols_kept": "保留自上次建置。這些檔案包含您的 Wi-Fi 密碼與螢幕的金鑰：請只分享給您信任的人。",
+        "symbols_file": "{name}.elf，{mb} MB",
         "version_same": "使用 ESPHome {version} 建置，與 Tessera 相同。",
         "version_other": "使用 Tessera 採用的 ESPHome {ours} 建置。伺服器會自行安裝它一次，與它自有的 {theirs} 並存。",
         "update_text": "{name} 無法安裝 Tessera 建置所用的 ESPHome {ours}，因此每個螢幕改在本處建置，所需時間會長得多。請將建置伺服器上的 ESPHome 更新為 {ours} 或更新版本，然後再次建置。下方是伺服器的回報內容：如果它完全無法安裝這個 ESPHome，請改用另一台電腦作為建置伺服器。",
@@ -3602,6 +3772,15 @@
           "asking_on": "會要求星評",
           "asking_off": "從不要求星評"
         },
+        "layoutbot": {
+          "on": "顯示於編輯器",
+          "off": "關閉"
+        },
+        "drawing": {
+          "title": "繪製磚格",
+          "browser": "由這個瀏覽器",
+          "app": "由 Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "視訊 {state}",
@@ -3611,23 +3790,25 @@
           "installed": "已安裝",
           "update": "更新就緒",
           "restart": "需要重新啟動"
-        },
-        "layoutbot": {
-          "off": "關閉",
-          "on": "顯示於編輯器"
         }
       },
-      "esphome": {
-        "elsewhere": "在 Tessera 以外使用 ESPHome Device Builder 或自行編譯？請使用 ESPHome {version}，或 {month} 之後的版本。其他版本無法開始編譯。",
-        "text": "Tessera 使用已測試的 ESPHome {version} 編譯每台螢幕。更新 Home Assistant 或 ESPHome 應用程式不會改變此版本。",
-        "title": "ESPHome 版本"
-      },
       "layoutbot": {
-        "hint": "關閉後，所有開啟此 App 的瀏覽器都不再顯示按鈕和聊天視窗。你的頁面不會變動。",
+        "text": "Layoutbot 是螢幕編輯器角落的聊天工具，會使用你連接到 Home Assistant 的 AI 來配置頁面。",
         "label": "顯示 Layoutbot",
-        "off": "已關閉 Layoutbot。",
+        "hint": "關閉後，所有開啟此 App 的瀏覽器都不再顯示按鈕和聊天視窗。你的頁面不會變動。",
         "on": "Layoutbot 已重新顯示在編輯器中。",
-        "text": "Layoutbot 是螢幕編輯器角落的聊天工具，會使用你連接到 Home Assistant 的 AI 來配置頁面。"
+        "off": "已關閉 Layoutbot。"
+      },
+      "drawing": {
+        "text": "編輯器會依照螢幕繪製磚格的方式來顯示。這個瀏覽器自行繪製，速度最快。",
+        "label": "讓 Home Assistant 繪製",
+        "hint": "適用於慢速平板，且只適用於這個瀏覽器。變更會稍晚顯示，過長的名稱則靜止顯示。第一次會為它下載約 31 MB。",
+        "cannot": "這個瀏覽器無法自行繪製您的磚格，因此改由 Home Assistant 繪製。",
+        "ahead_text": "您的庫與頁面可以在您開啟編輯器前就備妥。",
+        "ahead_label": "預先繪製磚格",
+        "ahead_hint": "當 20 分鐘沒有人使用編輯器時，Home Assistant 會在背景預繪您的磚格，讓它們隨時備妥，更新後也一樣。有人開啟編輯器時就會停止。第一次會為它下載約 31 MB。",
+        "ahead_ready": "{total} 個磚格中已有 {ready} 個備妥。",
+        "ahead_none": "當一塊螢幕在編輯器中開啟一分鐘而未被使用時，就會開始。"
       }
     },
     "firmware": {
@@ -3647,6 +3828,7 @@
       "download_target": "下載檔案並自行刷入",
       "host": "IP 位址或主機名稱",
       "download_file": "下載 {name}",
+      "download_not_image": "Tessera 傳來的韌體不完整，因此未儲存檔案。請重新編譯，完成後再下載。",
       "download_how": "用 Chrome 或 Edge 的 {esphome_web} 刷入螢幕：Connect、選螢幕的 USB 連接埠、Install，再選擇這個檔案。檔案內含您的 Wi-Fi 密碼與螢幕金鑰：請自行保管。",
       "waiting": "排隊等待，前面還有 {n} 個建置",
       "kept_title": "建置日誌",
@@ -3661,8 +3843,7 @@
         "other": "已結束",
         "retry": "重新排隊，排在隊尾",
         "cancelled": "已取消"
-      },
-      "download_not_image": "Tessera 傳來的韌體不完整，因此未儲存檔案。請重新編譯，完成後再下載。"
+      }
     },
     "installer": {
       "board": "您使用的是哪款螢幕？",
@@ -3691,7 +3872,7 @@
         "DISPLAY_MODEL": "先選第一個。若螢幕保持全黑、出現雜訊或畫面亂碼，改選另一個。",
         "FLASH_SIZE": "這些開發板多數為 16 MB。若安裝後螢幕全黑且不斷重新啟動，改選 8 MB。",
         "BOARD_VARIANT": "請選擇您實際擁有的版本；選錯時，無外殼的黃色開發板點擊左上角會落到右下角。",
-        "PANEL": "Seeed 採用兩種面板，標籤無法區分。請先試 GX；只有在使用 GX 時觸控沒有反應，才改用 DX。"
+        "PANEL": "GX 幾乎永遠是對的：Seeed 自 2025 年 7 月起一律採用它生產。只有當螢幕在 GX 下對您的觸控沒有回應時，才改用 DX。"
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -3797,9 +3978,6 @@
         "limit_title": "記憶體不足，無法建置韌體",
         "limit": "即使一次只跑一個編譯器，建置仍耗盡了記憶體。請先暫停幾個附加元件，或為主機增加記憶體，然後再試一次。"
       },
-      "grid": "網格",
-      "grid_hint": "建議的網格最適合這台螢幕。之後可在編輯器的頁面旁變更網格與懸掛方向，不必重新建置。",
-      "grid_best": "恢復最佳網格",
       "waits_turn": "目前正在建置另一台螢幕。這台會排隊等候，之後自行開始。",
       "name_quote": "名稱不能含有 \" 或 \\。例如請把 4 吋寫成 4in。",
       "flow": {
@@ -3832,6 +4010,14 @@
         "name_lead": "通常用它要掛放的房間名稱。",
         "name_placeholder": "廚房",
         "rooms": "Home Assistant 中的房間",
+        "room": "它在哪個房間？",
+        "room_choose": "選擇房間",
+        "room_none": "不設房間",
+        "room_search": "搜尋，或輸入新房間",
+        "room_add": "新增「{name}」",
+        "room_new": "新增",
+        "room_empty": "Home Assistant 還沒有房間。輸入名稱即可新增。",
+        "room_hint": "Home Assistant 會將這台螢幕設為這個房間，這樣當您對話時，它知道您在哪裡。",
         "hang_title": "它將如何擺放？",
         "hang_lead": "之後可變更，不必重新安裝。",
         "tiles_a_page": "每頁可放 {n} 個磚格（共 {n} 格）",
@@ -3876,7 +4062,7 @@
         },
         "lead": {
           "build": "通常需要 5 到 20 分鐘，第一次最久。您可以關閉此視窗：程序會繼續進行。",
-          "build_browser": "通常需要 5 到 20 分鐘，第一次最久。請保持此頁開啟：韌體一準備好就會寫入螢幕。",
+          "build_browser": "通常需要 5 到 20 分鐘，第一次最久。請保持 Tessera 開啟：韌體一準備好就會寫入螢幕。",
           "write": "完成前請保持接線。",
           "write_self": "請下載檔案，並用 ESPHome Web 刷入螢幕。螢幕一連上您的 Wi-Fi，此頁就會看到它。",
           "wifi": "它會開機並加入您的 Wi-Fi，通常不到一分鐘。",
@@ -3891,8 +4077,15 @@
           "ha": "加入 Home Assistant"
         },
         "may_close": "您可以關閉此視窗",
-        "keep_open_title": "請保持此頁開啟",
-        "keep_open": "此頁會在韌體建置完成後自行寫入螢幕。若關閉此分頁、離開頁面或讓電腦睡眠，就不會寫入任何東西。USB 線也請保持接上。",
+        "keep_open_title": "請保持 Tessera 開啟",
+        "keep_open": "請任意瀏覽 Tessera：這個程序會繼續進行。若關閉此分頁、在 Home Assistant 開啟其他內容或讓電腦睡眠，就會停止。USB 線也請保持接上。",
+        "goes_on": "{name} 會在背景繼續。請保持 Tessera 開啟。",
+        "back_to": "回到安裝",
+        "stopped": "安裝 {name} 已停止。",
+        "resume_title": "{name} 尚未完成",
+        "resume_lead": "已完成的內容會保留。請用 USB 線將螢幕接到這台電腦，然後繼續。",
+        "resume_go": "連接並繼續",
+        "resume_later": "稍後",
         "show_log": "實際執行的細節",
         "to_pages": "建立它的頁面",
         "another": "新增另一台螢幕",
@@ -4028,9 +4221,9 @@
         "timeout_bold": "逾時。",
         "blinking": "{bold}{flash} 會在警示抵達時讓背光閃爍四次（約一秒），之後螢幕保持開啟。",
         "blinking_bold": "閃爍。",
-        "replacing": "{bold}新的警示會取代目前的警示，不會堆疊。被取代的警示會回報自己為 {replaced}。",
-        "replacing_bold": "取代。",
-        "closing": "{bold}{dismiss} 會清除卡片，例如門已經開了的情況。沒有警示時，那個動作不做任何事。",
+        "replacing": "{bold}警示會彼此堆疊，最新的在最前面，最多五則。相同標題的警示再次出現時，會取代先前的那則；被取代的那則會回報自己為 {replaced}。",
+        "replacing_bold": "同時多則。",
+        "closing": "{bold}{dismiss} 會清除所有警示，例如門已經開了的情況。沒有警示時，那個動作不做任何事。",
         "closing_bold": "遠端關閉。",
         "beside": "{bold}不做任何事；只有按鈕能關閉警示。這樣喚醒螢幕的點按就不會不小心關閉警示。",
         "beside_bold": "卡片以外的點按"
@@ -4181,22 +4374,13 @@
       "cleared": "儲存後覆寫將變為空白。",
       "checking_waits": "正在等待目前執行中的建置，完成後再檢查…"
     },
-    "mockup": {
-      "home": "首頁",
-      "unknown": "未知",
-      "calendar_free": "有空",
-      "todo_open": "{x} 項待辦",
-      "todo_all_done": "全部完成",
-      "todo_more": "另有 {x} 項"
-    },
     "pages": {
       "repaired": "頁面 {page}、磚格「{tile}」：移除了放不下的部分（{what}）。",
       "repaired_tile": "頁面 {page}：已取下磚格「{tile}」，它已經放不下了。",
       "mode": "編輯器模式",
-      "simple": "簡單",
-      "advanced": "進階",
       "redo": "重做",
       "title": "頁面標題",
+      "rename": "變更標題",
       "title_hint": "留空則使用螢幕標題。",
       "is_home": "首頁頁面",
       "set_home": "設為首頁",
@@ -4219,9 +4403,8 @@
       "dock_hint_hidden": "這個頁面仍保留在滑動與頁面圓點中，只是不出現在 Dock。",
       "wizard_home": "首頁按鈕",
       "home_control": "在此頁面顯示首頁按鈕",
-      "clock_control": "時間",
-      "edit_topbar": "編輯此頁面的頂欄",
       "order": "頁面順序",
+      "every_page": "每個頁面",
       "order_hint": "編號式的「顯示頁面」指令依此順序。「具名」頁面連結則保留原目的地。",
       "automation_id": "自動化用 id",
       "automation_id_hint": "在「顯示頁面」動作裡把這個 id 當作頁面。重新排序或移除頁面時，id 會跟著這個頁面；頁面編號則不會。",
@@ -4234,7 +4417,6 @@
       "routes": "頁面連線",
       "no_routes": "沒有導覽磚格與這個頁面相連。",
       "edit_page": "編輯頁面",
-      "copy_conflict": "完整複製會重複用到這個螢幕上已有的實體。您可以改為建立頂欄相同的空白頁面。",
       "duplicate": "複製頁面",
       "empty_copy": "建立頂欄相同的空白頁面",
       "position_occupied": "那個地圖位置已經有頁面了。",
@@ -4247,7 +4429,6 @@
       "choose_destination": "選擇目的地頁面。",
       "move_map": "在地圖上移動 {name}",
       "change_destination": "變更 {name} 上導覽磚格的目的地",
-      "deeplink": "深層連結",
       "page_settings": "頁面設定",
       "back_map": "返回地圖",
       "wait_grid": "請先連線這個螢幕，載入驗證過的格線後再編輯。",
@@ -4258,14 +4439,6 @@
       "shared_bar": "這個螢幕仍使用共用的頂欄項目。更新韌體前，這些項目會套用到每個頁面。",
       "unreachable": "從首頁到 {pages} 沒有路線。請加一個導覽磚格，或把該頁面納入頁面導覽。",
       "no_way_home": "從 {pages} 沒有回首頁的路線。請加一個返回磚格，或啟用首頁按鈕。",
-      "navigation": "頁面導覽",
-      "previous": "上一頁",
-      "next": "下一頁",
-      "go_home": "回首頁",
-      "try_navigation": "試用導覽",
-      "preview_hint": "僅供預覽。頁面連結在這裡可以用；實體控制不會操作裝置。",
-      "swipe_previous": "滑動到上一頁",
-      "swipe_next": "滑動到下一頁",
       "copy_bar": "複製頂欄",
       "copy_from": "來源頁面",
       "copy_to": "目的地頁面",
@@ -4273,9 +4446,7 @@
       "copy_items": "僅複製項目，保留標題與首頁按鈕",
       "copy_whole": "整個頂欄，含標題與首頁按鈕",
       "copy_apply": "複製到選取的頁面",
-      "history_label": "Recorder 歷史，{hours} 小時",
-      "history_loading": "正在載入歷史記錄…",
-      "history_empty": "沒有記錄的歷史",
+      "bar_copied": "頂欄已複製到 {n} 個頁面",
       "grid_changed": "螢幕格線已改變。儲存或傳送前請檢視磚格位置。",
       "grid_review": "檢視格線調整",
       "grid_review_hint": "比較左邊已儲存的位置與右邊建議的位置。放不下的磚格會移到新頁面，就接在自己頁面之後。儲存前不會傳送任何內容。",
@@ -4286,7 +4457,6 @@
       "migration_adjusted": "無效的舊版設定已改用預設值：{fields}。原設定仍保留在遷移備份中。",
       "view_row": "列狀",
       "view_map": "地圖",
-      "preview": "預覽",
       "page_menu": "頁面 {page}：更多",
       "home_chip": "首頁",
       "detail_chip": "經磚格",
@@ -4295,7 +4465,6 @@
       "connections": "連線",
       "connections_selected": "已選取",
       "sections": {
-        "title": "標題",
         "navigation": "導覽"
       },
       "home_hint": "首頁按鈕與向上滑動會到這裡。",
@@ -4303,8 +4472,6 @@
       "actions_blocked": "Home Assistant 尚未讓這個螢幕執行動作，所以點磚格沒有反應。",
       "allow_actions": "允許動作",
       "actions_allowed": "{name} 現在可以控制您的裝置了。",
-      "part_page": "頁面：標題與導覽",
-      "part_page_hint": "標題、首頁頁面，以及如何抵達這裡",
       "home_control_hint": "把首頁按鈕放在這個頁面頂欄的左邊，通往首頁頁面。",
       "place_on_new_page": "在新的頁面"
     },
@@ -4393,11 +4560,11 @@
         "other_chip": "那個連接埠屬於開發板的第二顆晶片（RP2040），不是螢幕運行的晶片，因此沒有安裝任何內容。請再試一次並選擇開發板的另一個連接埠；在 SenseCAP Indicator 上，要選名為 USB Serial 的那個。",
         "wrong_chip": "接線上的開發板使用的是 {found} 晶片，但這塊螢幕的韌體是給 {expected} 的。請接上正確的螢幕，或選擇對應的開發板。",
         "wrong_image": "Tessera 建置的韌體是給 {expected} 的，但接線上的開發板使用的是 {found} 晶片。沒有寫入任何內容。",
+        "not_image": "Tessera 傳來的韌體不完整，因此未寫入，板子維持原狀。請從頭開始，讓 Tessera 重新編譯韌體。",
         "wrong_revision": "Tessera 建置的韌體適用於晶片修訂版 {from} 到 {to}，但接線上的晶片是 {found}。沒有寫入任何內容。請重新開始，讓 Tessera 為這顆晶片建置。",
         "disconnected": "螢幕已分離。請重新接上並再試一次。",
         "download": "無法從 Tessera 抓取韌體：{error}",
-        "failed": "安裝不成功：{error}",
-        "not_image": "Tessera 傳來的韌體不完整，因此未寫入，板子維持原狀。請從頭開始，讓 Tessera 重新編譯韌體。"
+        "failed": "安裝不成功：{error}"
       },
       "hints": {
         "computer": "請把螢幕接到這台電腦，也就是執行這個瀏覽器的電腦。",
@@ -4407,13 +4574,30 @@
       },
       "group_ha": "接在 Home Assistant 主機上",
       "group_here": "接在這台電腦上",
-      "group_wifi": "透過 Wi-Fi"
+      "group_wifi": "透過 Wi-Fi",
+      "only_usb": "清單裡沒有您的螢幕嗎？瀏覽器現在只顯示 USB 連接埠。",
+      "every_port": "顯示所有連接埠"
+    },
+    "first_drawing": {
+      "tiles": "正在建置您的磚格",
+      "screens": "正在建置您的螢幕",
+      "hint": "第一次與更新後需要一些時間。之後所有內容都會一次備妥。",
+      "fetching": "正在抓取繪製螢幕所需的內容：{percent}%",
+      "preparing": "Home Assistant 會一次下載繪製所需的內容：{percent}%",
+      "drawing_tiles": "正在繪製您的磚格…",
+      "drawing_screens": "正在繪製您的螢幕…",
+      "again": "沒有成功。Tessera 會自行再試一次。",
+      "without": "您的磚格現在無法繪製，因此會顯示它們的名稱。其他功能都正常，Tessera 會持續嘗試。原因：{reason}"
     },
     "preview": {
-      "type": "新的螢幕類型",
-      "physical": "實體螢幕",
+      "title": "預覽",
+      "hint": "螢幕自己的韌體，依您正在編輯的版面配置繪製。可以像對螢幕一樣點擊、長按、滑動。版面配置的修改不會儲存。",
+      "control": "點擊可控制裝置",
+      "control_hint": "開啟後，點擊可以控制 Home Assistant 裝置並變更這個面板的設定。關閉後，硬體設定唯讀，其他變更只留在預覽中。",
+      "action_error": "Home Assistant 指令失敗：{message}",
+      "held": "家中沒有任何改變。開啟「點擊可控制裝置」才能實際控制。",
       "virtual": "虛擬預覽",
-      "intro": "用 Home Assistant 實體設計螢幕，不必配對硬體。預覽儲存在這個瀏覽器中。在韌體預覽裡，只有您開啟開關後，點擊才會送到 Home Assistant。",
+      "intro": "用 Home Assistant 實體設計螢幕，不必配對硬體。預覽儲存在這個瀏覽器中。",
       "profile": "開發板／設定檔",
       "design_only": "僅為預覽用的設定檔。這不代表韌體已實際支援這個開發板。",
       "override": "覆寫解析度或格線",
@@ -4427,35 +4611,25 @@
       "created": "已建立虛擬裝置「{name}」。",
       "invalid_shape": "請選擇名稱、支援的設定檔、1–8 欄/列的格線，以及 160–2560 像素的畫布。",
       "canvas": "LVGL 韌體預覽",
+      "drawing": "正在繪製您的螢幕…",
+      "no_picture": "還沒有圖片",
       "packet_error": "韌體拒絕了預覽封包：{message}",
       "stopped": "韌體預覽已停止：{message}",
-      "action_error": "Home Assistant 指令失敗：{message}",
-      "stale": "這個預覽比目前的韌體舊：它以 {date} 建置，之後韌體已改變，所以螢幕可能顯示這裡還沒呈現的內容。",
       "remove": "這個預覽以及儲存在這個瀏覽器裡的版面配置。",
       "save": "儲存預覽",
       "saved": "已儲存在這個瀏覽器",
-      "hint": "螢幕自己的韌體，依您正在編輯的版面配置繪製。可以像對螢幕一樣點擊、長按、滑動。版面配置的修改不會儲存。",
-      "control": "點擊可控制裝置",
-      "control_hint": "開啟後，點擊可以控制 Home Assistant 裝置並變更這個面板的設定。關閉後，硬體設定唯讀，其他變更只留在預覽中。",
       "skipped": "無法載入預覽螢幕 {names}，已略過。",
       "not_kept": "這個瀏覽器無法存放預覽螢幕：儲存空間已滿或被封鎖。",
       "loading": {
-        "firmware": "正在載入螢幕韌體",
-        "firmware_text": "預覽在您的瀏覽器中執行螢幕自己的韌體。第一次會下載約 6 MB。",
-        "slow_firmware": "還在載入。在手機或慢速連線下，第一次下載最多可能要一分鐘。",
-        "pages": "正在繪製頁面",
-        "pages_text": "本應用程式會從 Home Assistant 送出版面配置與狀態。",
-        "slow_pages": "還在等本應用程式。很大的版面配置加上很多圖片會更久。",
-        "no_answer": "本應用程式還沒有回應（{message}）。十秒後會再問一次。",
-        "failed": "無法啟動預覽",
-        "fallback": "無法顯示螢幕自己的韌體（{message}），所以改用編輯器繪製的頁面畫面。"
+        "failed": "無法啟動預覽"
       }
     },
     "inspector": {
       "kind": {
         "tile": "磚格",
         "page": "頁面",
-        "bar": "頂欄"
+        "bar": "頂欄",
+        "pager": "頁面列"
       },
       "back": "返回 {name}"
     },
@@ -4671,7 +4845,9 @@
         "card": "「{name}」——螢幕上自有一方天地",
         "bar": "頂欄項目「{name}」",
         "settings": "設定",
-        "settings_where": "在螢幕的設定頁面，以及這裡——「外掛程式」分頁中它的詳細資料裡"
+        "settings_where": "在螢幕的設定頁面，以及這裡——「外掛程式」分頁中它的詳細資料裡",
+        "tells": "可以啟動自動化：{name}",
+        "does": "自動化可以要求：{name}"
       },
       "may": {
         "title": "它可能做什麼",
@@ -5036,6 +5212,7 @@
       }
     },
     "plugin_tile": {
+      "on_screen": "在螢幕上",
       "from": "外掛程式 {plugin} 的磚格",
       "details": "外掛程式詳細資料",
       "options": "選項",
@@ -5043,15 +5220,12 @@
       "less": "收合",
       "more": "展開",
       "from_fetch": "選項來自外掛程式自己的資料來源，經由 Tessera 取得。",
-      "on_screen": "在螢幕上",
       "sizes": "從 {min} 到 {max}；拖曳磚格的邊緣可改變大小。",
       "sizes_or_page": "從 {min} 到 {max}，或整個頁面；拖曳磚格的邊緣可改變大小。",
       "sizes_only_page": "這個磚格一律佔據整個頁面。",
       "whole_page": "整個頁面",
-      "placeholder": "編輯器顯示佔位示意圖；外掛程式實際繪製的內容會出現在螢幕上。",
-      "now": "剛剛",
-      "minutes": "{n} 分鐘",
-      "live": "編輯器用外掛程式自己的資料繪製；螢幕則自行繪製，並用自己的時鐘倒數。",
+      "placeholder": "外掛程式繪製的內容會出現在螢幕上；編輯器則顯示其磚格的位置。",
+      "live": "編輯器會用外掛程式自己的資料，顯示外掛程式自行繪製的內容。",
       "entity": "實體",
       "add": "新增",
       "change": "選擇另一個",
@@ -5274,7 +5448,8 @@
           "doorbell": "門鈴響時啟動（Home Assistant 的 Doorbell rang 事件）。",
           "event": "每次這個事件觸發時啟動。",
           "on": "它開啟時啟動。",
-          "press": "每次按下它時啟動。"
+          "press": "每次按下它時啟動。",
+          "signal": "每次這個情況發生時都會啟動。"
         },
         "back": "上一步",
         "next": "下一步",
@@ -5559,6 +5734,7 @@
       "summary": "{pages} 個頁面 · {tiles} 個磚格，共 {pages} 個頁面、{tiles} 個磚格。",
       "summary_sections": "內含 {n} 個區塊，共 {n} 個",
       "from_rooms": "取自 {n} 個房間",
+      "own_room": "從這台螢幕所在的 {room} 開始。",
       "left_out": "另有 {n} 個實體在這個螢幕上放不下；可以在圖庫找到它們。",
       "replace": "取代現有頁面",
       "replace_hint": "螢幕會改用這些頁面，取代現在的頁面。",
@@ -5569,6 +5745,7 @@
       "made": "{pages} 個頁面的版面配置已就緒，共 {pages} 個頁面。復原可將其還原。",
       "offer_title": "要先為您建立一個初始版面配置嗎？",
       "offer_text": "Tessera 可以依您的 Home Assistant 區域與裝置為這個螢幕排版。之後您可以修改任何地方。",
+      "offer_room": "Tessera 會從這台螢幕所在的 {room} 開始，接著套用您家中的其餘部分。之後您可以修改任何設定。",
       "offer_make": "建立初始版面配置",
       "offer_empty": "從空白開始"
     },
@@ -5580,6 +5757,7 @@
       "privacy": "我使用 Home Assistant 的 {agent}。您的問題、螢幕的頁面，以及實體的 id、名稱與區域都會傳給它。",
       "model_hint": "比起最便宜的模型，我在使用更大的模型時表現好得多。請在 Home Assistant 中，為您的 AI 整合加入一個供我使用的 AI Task，關閉 Recommended model settings 並選擇更大的模型，然後在這個聊天的頂端選用它。",
       "model_link": "開啟整合頁面",
+      "turn_off": "不想使用 Layoutbot？可在設定中關閉",
       "placeholder": "建立頁面，放入…",
       "ask": "詢問",
       "send": {
@@ -5646,8 +5824,7 @@
         "here": "這個螢幕",
         "all": "所有螢幕"
       },
-      "preview": "預覽",
-      "turn_off": "不想使用 Layoutbot？可在設定中關閉"
+      "preview": "預覽"
     },
     "alarm": {
       "hero_title": "警報響起時",
@@ -5922,115 +6099,150 @@
       }
     },
     "storage": {
+      "choose": "選擇檔案",
       "add": "新增",
       "again": "重試",
-      "choose": "選擇檔案",
       "reading": "正在讀取卡片…",
+      "room": {
+        "label": "SD 卡剩餘空間",
+        "free": "可用 {size}",
+        "of": "SD 卡容量 {size}",
+        "bar": "可用 {free}／共 {all}",
+        "full": "沒有足夠空間存放照片。請刪除部分檔案，或換用容量較大的卡片。"
+      },
+      "photos": {
+        "title": "照片",
+        "add": "加入照片",
+        "summary": "{n} 張照片 · {size}",
+        "none": "還沒有照片",
+        "select": "選取",
+        "chosen": "已選取 {n} 張",
+        "empty_title": "放入第一批照片",
+        "empty_text": "將照片拖到這裡，或使用選取功能。Tessera 會為螢幕轉換照片，原始照片會保留在原處。",
+        "empty_phone": "從手機選取照片。Tessera 會為螢幕轉換照片，也支援 iPhone 的 HEIC；原始照片會保留在原處。",
+        "no_picture": "無法顯示這張照片。",
+        "before": "上一張",
+        "after": "下一張"
+      },
+      "plugin": {
+        "summary": "外掛程式 · {size}",
+        "summary_gone": "外掛程式留下的檔案 · {size}",
+        "intro": "此外掛程式將檔案存放在這裡。",
+        "intro_gone": "原本使用這些檔案的外掛程式已不在此螢幕上。"
+      },
+      "files": {
+        "title": "其他檔案",
+        "summary": "非 Tessera 檔案 · {size}",
+        "none": "沒有檔案",
+        "intro": "這些是你自行放在 SD 卡上的檔案。",
+        "add": "加入檔案",
+        "root": "SD 卡",
+        "where": "資料夾",
+        "count": "{n} 個檔案",
+        "empty": "此資料夾是空的。",
+        "more": "只顯示前 {n} 項。",
+        "delete": "刪除 {name}"
+      },
       "delete": {
+        "yes": "刪除",
         "done": "已刪除",
+        "photos": "要從 SD 卡刪除 {n} 張照片嗎？",
+        "photos_detail": "刪除的是給螢幕使用的副本，原始照片會保留在原處。",
+        "photos_done": "已刪除 {n} 張照片",
         "file": "要刪除 {name} 嗎？",
         "file_detail": "此檔案不是由 Tessera 建立，可能是唯一副本，刪除後無法復原。",
         "folder": "要刪除資料夾 {name} 和其中的 {n} 個檔案嗎？",
         "folder_detail": "此資料夾不是由 Tessera 建立，內容可能是唯一副本，刪除後無法復原。",
-        "photos": "要從 SD 卡刪除 {n} 張照片嗎？",
-        "photos_detail": "刪除的是給螢幕使用的副本，原始照片會保留在原處。",
-        "photos_done": "已刪除 {n} 張照片",
-        "plugin_detail": "外掛程式在此存放檔案，刪除後無法復原。",
-        "yes": "刪除"
+        "plugin_detail": "外掛程式在此存放檔案，刪除後無法復原。"
       },
-      "files": {
-        "add": "加入檔案",
-        "count": "{n} 個檔案",
-        "delete": "刪除 {name}",
-        "empty": "此資料夾是空的。",
-        "intro": "這些是你自行放在 SD 卡上的檔案。",
-        "more": "只顯示前 {n} 項。",
-        "none": "沒有檔案",
-        "root": "SD 卡",
-        "summary": "非 Tessera 檔案 · {size}",
-        "title": "其他檔案",
-        "where": "資料夾"
+      "send": {
+        "label": "正在傳送檔案",
+        "title": "SD 卡已收到 {done}／{all} 項",
+        "failed": "有 {n} 項未傳送",
+        "keep_open": "請保持此頁開啟",
+        "stop": "停止",
+        "stopped": "已停止，卡片上已有的檔案會保留。",
+        "cancel": "不要傳送 {name}",
+        "queued": "等待中",
+        "receiving": "正在上傳",
+        "making": "正在為此螢幕轉換",
+        "waiting": "等待中",
+        "sending": "正在傳送，{percent}%",
+        "checking": "正在檢查",
+        "done": "已存入 SD 卡",
+        "too_large": "檔案太大，上限為 50 MB",
+        "photos_done": "已將 {n} 張照片存入 SD 卡",
+        "files_done": "已將 {n} 個檔案存入 SD 卡"
+      },
+      "offline": {
+        "title": "{screen} 已離線",
+        "text": "這是最後已知狀態。螢幕恢復連線後即可新增或刪除。",
+        "photos": "照片仍在螢幕的卡片上，Tessera 不會另存。螢幕恢復連線後可再次查看。",
+        "files": "螢幕恢復連線後可再次查看檔案。"
       },
       "invite": {
         "empty": {
-          "text": "照片會留在螢幕的 SD 卡上，外掛程式也可以用這張卡存放檔案。可直接使用市售 microSD 卡。",
           "title": "將 SD 卡插入 {screen}",
+          "text": "照片會留在螢幕的 SD 卡上，外掛程式也可以用這張卡存放檔案。可直接使用市售 microSD 卡。",
           "wait": "插入後就會在這裡顯示。"
         },
-        "layout": {
-          "text": "螢幕有磚塊後，即可在這裡管理 SD 卡。",
-          "title": "先為 {screen} 建立版面"
-        },
-        "offline": {
-          "text": "螢幕恢復連線後，就能查看卡片內容。",
-          "title": "{screen} 已離線"
-        },
         "starting": {
-          "text": "請稍候。",
           "title": "正在讀取 {screen} 裡的卡片",
+          "text": "請稍候。",
           "wait": "正在讀取卡片…"
         },
         "unreadable": {
-          "text": "{screen} 已插入卡片，但格式不是 FAT32 或 exFAT。可在電腦上格式化為 exFAT；這會清除卡片上所有資料。Tessera 不會格式化卡片。",
-          "title": "無法讀取這張卡片"
+          "title": "無法讀取這張卡片",
+          "text": "{screen} 已插入卡片，但格式不是 FAT32 或 exFAT。可在電腦上格式化為 exFAT；這會清除卡片上所有資料。Tessera 不會格式化卡片。"
         },
         "update": {
-          "text": "此螢幕有 SD 卡插槽。更新至韌體 {version} 後，即可在此管理卡片內容。",
-          "title": "更新 {screen} 以管理儲存空間"
+          "title": "更新 {screen} 以管理儲存空間",
+          "text": "此螢幕有 SD 卡插槽。更新至韌體 {version} 後，即可在此管理卡片內容。"
+        },
+        "layout": {
+          "title": "先為 {screen} 建立版面",
+          "text": "螢幕有磚塊後，即可在這裡管理 SD 卡。"
+        },
+        "offline": {
+          "title": "{screen} 已離線",
+          "text": "螢幕恢復連線後，就能查看卡片內容。"
+        }
+      }
+    },
+    "signals": {
+      "create": "建立自動化",
+      "title": "新自動化：{name}",
+      "description": "在 Tessera 的事件中製作：{name}。",
+      "steps": {
+        "when": {
+          "title": "何時？",
+          "help": "什麼啟動這個自動化。"
+        },
+        "only": {
+          "title": "只有當有裝置開啟時？",
+          "help": "例如工作室的燈。您可以略過這個條件，或之後在 Home Assistant 新增更多條件。"
+        },
+        "what": {
+          "title": "要發生什麼？",
+          "help": "螢幕啟動時做什麼。"
+        },
+        "screen": {
+          "title": "哪一塊螢幕？",
+          "help": "只列出能執行這個的螢幕。"
+        },
+        "with": {
+          "title": "如何？",
+          "help": "您關閉的會保持關閉。"
         }
       },
-      "offline": {
-        "files": "螢幕恢復連線後可再次查看檔案。",
-        "photos": "照片仍在螢幕的卡片上，Tessera 不會另存。螢幕恢復連線後可再次查看。",
-        "text": "這是最後已知狀態。螢幕恢復連線後即可新增或刪除。",
-        "title": "{screen} 已離線"
-      },
-      "photos": {
-        "add": "加入照片",
-        "after": "下一張",
-        "before": "上一張",
-        "chosen": "已選取 {n} 張",
-        "empty_phone": "從手機選取照片。Tessera 會為螢幕轉換照片，也支援 iPhone 的 HEIC；原始照片會保留在原處。",
-        "empty_text": "將照片拖到這裡，或使用選取功能。Tessera 會為螢幕轉換照片，原始照片會保留在原處。",
-        "empty_title": "放入第一批照片",
-        "no_picture": "無法顯示這張照片。",
-        "none": "還沒有照片",
-        "select": "選取",
-        "summary": "{n} 張照片 · {size}",
-        "title": "照片"
-      },
-      "plugin": {
-        "intro": "此外掛程式將檔案存放在這裡。",
-        "intro_gone": "原本使用這些檔案的外掛程式已不在此螢幕上。",
-        "summary": "外掛程式 · {size}",
-        "summary_gone": "外掛程式留下的檔案 · {size}"
-      },
-      "room": {
-        "bar": "可用 {free}／共 {all}",
-        "free": "可用 {size}",
-        "full": "沒有足夠空間存放照片。請刪除部分檔案，或換用容量較大的卡片。",
-        "label": "SD 卡剩餘空間",
-        "of": "SD 卡容量 {size}"
-      },
-      "send": {
-        "cancel": "不要傳送 {name}",
-        "checking": "正在檢查",
-        "done": "已存入 SD 卡",
-        "failed": "有 {n} 項未傳送",
-        "files_done": "已將 {n} 個檔案存入 SD 卡",
-        "keep_open": "請保持此頁開啟",
-        "label": "正在傳送檔案",
-        "making": "正在為此螢幕轉換",
-        "photos_done": "已將 {n} 張照片存入 SD 卡",
-        "queued": "等待中",
-        "receiving": "正在上傳",
-        "sending": "正在傳送，{percent}%",
-        "stop": "停止",
-        "stopped": "已停止，卡片上已有的檔案會保留。",
-        "title": "SD 卡已收到 {done}／{all} 項",
-        "too_large": "檔案太大，上限為 50 MB",
-        "waiting": "等待中"
-      }
+      "contains": "只有「{field}」符合這個條件時",
+      "contains_hint": "留空則每次都成立。大小寫不影響。",
+      "pick_only": "選擇燈、開關或感測器",
+      "only": "只在這個開啟時",
+      "nothing": "無",
+      "no_screen": "現在沒有螢幕能執行這個。它必須線上，並具備最新韌體。",
+      "tells": "它會告訴 Home Assistant 的內容",
+      "tells_hint": "要啟動您自己的自動化：請在該處新增觸發，從其選單選擇「以 YAML 編輯」，並貼上這個。"
     }
   }
 }

@@ -7,8 +7,8 @@ upstream firmware release and not a native Supervisor version-ordering proof.
 
 ## Independent identities and held firmware work
 
-`app/store_policy.py` fixes Manager source provenance to official Manager 0.4.124,
-commit f4f30b3d0f4e85e82401521c24e67c83370490bd. This source identity is not a newly
+`app/store_policy.py` fixes Manager source provenance to official Manager 0.4.127,
+commit 3e48ff736c33a559fa1f80bb81fb7804f2db7698. This source identity is not a newly
 approved firmware repository/ref pair. `core.set_version` retains the four-part
 Store/display revision, while `release_ref()` and `ref()` select no new firmware.
 Neither Supervisor slug nor SCREEN_CHANNEL/GITHUB_REF can grant a firmware policy.
@@ -97,3 +97,41 @@ gate's REVIEWED_LOCALE_REPAIRS set (added for 0.4.124.2) already covers both
 files. Images are surgical updates of the published 0.4.124.2 candidates (base
 recorded in image labels). Release and fork main switch evidence: round
 directory tessera-04123-locale-fix-20261223.
+
+## 0.4.127.1 merge revision (20261224)
+
+0.4.127.1 (20261224): C-round three-way merge rebuild. Upstream 0.4.127 (screens-v0.4.127,
+commit 3e48ff736c33a559fa1f80bb81fb7804f2db7698) merged with the fork overlay on the fcd31fc
+import-snapshot tree as the merge base (eb12fe7 is unreachable on GitHub). The store policy
+constants re-anchored in store_policy.py, the gate, the build script, the policy tests and this
+document. The 0.4.124-era flat-module store-policy hooks re-anchored onto the 0.4.127 structure:
+core/release.py keeps the four-part Store version regex and selects no firmware release or ref;
+core/installation.py, firmware/edits.py, firmware/bridge.py, firmware/jobs.py, plugins/building.py,
+routes/plugins.py and updates.py carry the same holds at their 0.4.127 sites. zh-Hant.json gained
+the 0.4.127 keys (+230 added, 17 re-rendered, 52 removed) and the web bundle was regenerated;
+the gate's REVIEWED_LOCALE_REPAIRS bundle filename re-anchors to zh-Hant-D_MQnHaf.js (the 0.4.127.1 build).
+release_metadata_sha256 is recomputed as the SHA-256 of this file's canonical JSON (sort_keys,
+compact separators) excluding the field itself; the 0.4.124.x-era scheme was not recorded in the
+tree. The real gate stays environment-blocked for this candidate: the workspace tree has no git
+objects, and the refs/private and tag checks need a repo-backed round. Round directory
+tessera-04127-merge-20261224.
+
+Repo-backed gate round (20261224, owner-adjudicated D-R1 through D-R5): the candidate was
+committed in a local gate repo (clone of the private repo; upstream tag screens-v0.4.127
+partial-fetched with blob:none at depth 650) as a merge commit with parents e9832be (fork
+0.4.124.3) and 3e48ff73 (upstream 0.4.127). The gate model re-anchored with it: BASE is now
+the upstream 0.4.127 structural baseline (the fork delta over it is the ALLOWED overlay);
+the 0.4.124-era private base 628f8a4 is recorded as provenance private_base and remains the
+byte source for the fork's seven Traditional-Chinese font files (FORK_TC_FONTS) and the TC
+OFL license; PREDECESSOR is now official 0.4.124 (f4f30b3), the release whose five workflow
+bytes are retained byte-for-byte (the former eb12fe7 import commit is unreachable); editor
+build outputs (static/assets, index.html, drawer.json) are excluded from base-delta and
+preserved-byte checks and are guaranteed by rebuild evidence plus presence/reference checks;
+ALLOWED gained tools/make_han_faces.py, web/wasm/test_traditional_chinese.mjs and
+screen_manager/CHANGELOG.md. The fork identity overlay was completed before the gate run:
+the Dockerfile carries the OCI source/revision label layer (ARG SOURCE_REVISION), repository.yaml
+carries the fork name/URL/maintainer, and CHANGELOG.md carries the 0.4.127.1 store-revision
+section. Provenance base and source_predecessor re-anchored accordingly (new fields
+private_base and fork_tc_font_source); release_metadata_sha256 recomputed under the canonical
+JSON scheme above. The private repo itself stays read-only; the gate repo is a local
+verification facility, and no push, GHCR change, image build, OTA or configure is part of it.

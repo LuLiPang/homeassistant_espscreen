@@ -231,11 +231,6 @@ class Card(unittest.TestCase):
         for name in ('Roboto-400.ttf', 'Roboto-500.ttf', 'Roboto-OFL.txt'):
             self.assertEqual((ROOT / 'screen_manager/app/fonts' / name).read_bytes(), (ROOT / 'fonts' / name).read_bytes(), name)
         self.assertEqual(map_card.FONT_DIRS, (ROOT / 'screen_manager/app/fonts',))
-        # A Chinese name draws from the Han faces (Noto Sans TC subsets, tools/make_han_faces.py); Latin text keeps Roboto.
-        han = map_card.font(20, 500, '客厅')
-        self.assertIn('NotoSansTC-han-500', han.path)
-        self.assertIn('Roboto-500', map_card.font(20, 500).path)
-        self.assertGreater(han.getlength('客'), 0)
 
     def test_the_board_sizes_what_is_drawn(self):
         shapes = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
@@ -428,7 +423,7 @@ class Screens(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_screen_gets_its_map_in_its_own_look(self):
         from test_camera import fake_ha, picture
-        from server import Manager
+        from manager import Manager
         from PIL import Image
         with tempfile.TemporaryDirectory() as tmp:
             ha = fake_ha(picture('JPEG', (900, 600)))
@@ -483,7 +478,7 @@ class Screens(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_markers_picture_comes_only_from_home_assistant_or_the_internet(self):
         from test_camera import RecordingSession
-        from server import HomeAssistant
+        from home_assistant import HomeAssistant
         session = RecordingSession()
         ha = HomeAssistant(session, 'http://ha/api', 'token')
         self.assertEqual(await ha.entity_picture('/api/image/serve/abc123/512x512'), b'picture')
@@ -494,7 +489,7 @@ class Screens(unittest.IsolatedAsyncioTestCase):
 
     async def test_the_map_tile_on_a_screen(self):
         from test_camera import fake_ha, picture
-        from server import Manager
+        from manager import Manager
         from PIL import Image
         with tempfile.TemporaryDirectory() as tmp:
             ha = fake_ha()
@@ -524,7 +519,7 @@ class Screens(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_tap_opens_the_map_over_the_whole_glass(self):
         from test_camera import fake_ha
-        from server import Manager
+        from manager import Manager
         from PIL import Image
         with tempfile.TemporaryDirectory() as tmp:
             ha = fake_ha()
@@ -590,7 +585,7 @@ class Screens(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_screen_without_pictures_cannot_save_a_map(self):
         from test_camera import fake_ha
-        from server import Manager
+        from manager import Manager
         with tempfile.TemporaryDirectory() as tmp:
             ha = fake_ha()
             ha.states.update(STATES)

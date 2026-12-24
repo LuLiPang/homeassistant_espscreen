@@ -17,6 +17,7 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'screen_manager/app'
@@ -34,7 +35,8 @@ HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     import test_scaling
     from aiohttp.test_utils import TestClient, TestServer
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
 
 ENGLISH = TRANSLATIONS.flat['en']
 PLACEHOLDER = re.compile(r'\{([a-z_]+)\}')
@@ -253,7 +255,11 @@ class Updates(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as tmp, Language('addon.'):
             updater = self.updater(tmp, refuse)
             i18n.set_screens('xx', 'point')
-            await updater.run_round(['text.hall'], automatic=True)
+            # 0.4.127.1 fork overlay: the private Store hold intercepts automatic rounds before the
+            # round machinery. This translation fixture exercises the machinery with the hold
+            # released; no firmware work happens here - the fixture's firmware.start refuses.
+            with patch('store_policy.automatic_firmware_held', lambda: False):
+                await updater.run_round(['text.hall'], automatic=True)
             message = updater.manager.ha.calls[0]['service_data']['message']
             self.assertEqual(message, '[xx] Automatic update stopped at Hall: [xx] The ESPHome CLI is missing from this installation. '
                                       'The remaining screens were not touched.')
