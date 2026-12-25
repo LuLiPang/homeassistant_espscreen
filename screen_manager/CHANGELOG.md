@@ -1,8 +1,18 @@
-## 0.4.127.1 (store revision)
+## 0.4.129.1 (store revision)
 
 - **Traditional Chinese.** Includes translated editor and screen text, aligned Han fonts for devices and previews, and the Traditional Chinese name in the Store listing.
-- **Built from the 0.4.127 source.** Automatic firmware work stays held in this distribution, and no firmware source policy is approved for it.
+- **Built from the 0.4.129 source.** Automatic firmware work stays held in this distribution, and no firmware source policy is approved for it.
 - **Rebuilt web assets.** The editor build regenerates the served locale bundle, the previews and the license listings from the merged source.
+
+
+## 0.4.129 (firmware 0.80.0)
+- **About 1 MB more memory for photos, cameras and sound.** Most screens copied every letter and every icon to their working memory when they started, used or not. Since firmware 0.78.0, with every icon in a large size too, a photo that filled a 7-inch screen could stop showing (GitHub #615). A screen now copies only the letters and icons it draws. Every icon can still be large, and pages turn as fast as before. Update the screen to get the memory back.
+- **The clock shows its colon again.** On a screen that hangs upright, the screensaver's clock drew a box between the hours and the minutes from ten o'clock on (GitHub #577).
+- **A screen without Wi-Fi says what is really wrong.** It could say "Signal too weak (-128 dBm)" when it had measured no signal at all. Now it says what it does know: the network was not found, the password was not accepted, or it could not connect. This corrects the message; it does not by itself make a screen connect (GitHub #599).
+- **A screen with another project's firmware shows its layout again.** Since 0.4.125 the editor kept saying that it was drawing such a screen, a TECHO5 Echo Show for one, and never did. Tessera also no longer offers it a firmware update that is not meant for it.
+
+## 0.4.128 (firmware 0.79.0)
+- **Plugins work on the CYD again.** Since 0.4.125 the firmware of an ESP32-2432S028 (the CYD) could not be built with many of the plugins, Ora, Electricity price and Buienradar among them, so such a screen could not be updated or get the plugin (GitHub #616). It builds again, and every release now also builds a CYD with a plugin first.
 
 ## 0.4.127 (firmware 0.78.0)
 - **Builds on a build server come back again.** With ESPHome Device Builder 1.30 or newer as your build server, a larger screen or one with plugins was built there and then refused as too large, so Home Assistant built it all over again. Tessera now asks the server to leave out what it never used. That also makes the download much smaller: 16 MB instead of 102 for a Guition 10.1. Updating the app is enough.
