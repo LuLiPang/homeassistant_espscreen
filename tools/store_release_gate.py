@@ -18,7 +18,7 @@ OFFICIAL = '6a697c527905ba9a00996166535f1c6f34edc43c'
 FORK = '7fedd8509aa0a653bdfe4542b7ec194c8eff7d22'
 PREDECESSOR = 'f4f30b3d0f4e85e82401521c24e67c83370490bd'
 FORK_TC_BASE = '628f8a4137c3e0d019b2f8a54604755fbb3a6ffd'
-VERSION = '0.4.129.4'
+VERSION = '0.4.129.5'
 URL = 'https://github.com/LuLiPang/homeassistant_espscreen'
 IMAGE = 'ghcr.io/lulipang/tessera-screen-manager-zh-hant'
 ALLOWED = {'repository.yaml', 'screen_manager/config.yaml', 'screen_manager/Dockerfile',
@@ -70,12 +70,12 @@ REVIEWED_LOCALE_REPAIRS = {'screen_manager/translations/zh-Hant.json',
 # rebuilt by tools/make_han_faces.py under the CJK glyph-chain repair (owner-approved
 # 20261224) with the expanded letter table that upstream 0.4.127's new zh-Hant
 # translations need, so their rebuilt bytes are pinned by sha256 instead.
-FORK_TC_FONT_SHA256 = {'fonts/NotoSansTC-han-400.ttf': '717bfca0bf819531e95e976e9c507e0cadf3908c86935f13b5720a3ee2fcea7c',
-                       'fonts/NotoSansTC-han-500.ttf': '05bafc62146410a4bf638a136efd402c8152588ece9039cb576b06cea6255a27',
-                       'fonts/NotoSansTC-han-700.ttf': '3c2feac69a4cd5fd7fb8e227a60d1a1c9813e05465cd736d1cc91a375417342e',
-                       'screen_manager/app/fonts/NotoSansTC-han-400.ttf': '717bfca0bf819531e95e976e9c507e0cadf3908c86935f13b5720a3ee2fcea7c',
-                       'screen_manager/app/fonts/NotoSansTC-han-500.ttf': '05bafc62146410a4bf638a136efd402c8152588ece9039cb576b06cea6255a27',
-                       'screen_manager/app/fonts/NotoSansTC-han-700.ttf': '3c2feac69a4cd5fd7fb8e227a60d1a1c9813e05465cd736d1cc91a375417342e'}
+FORK_TC_FONT_SHA256 = {'fonts/NotoSansTC-han-400.ttf': 'd3c679fe910007a161b5b5d5c778649f19b7c023c287c6cafa65b4c3eebf2faa',
+                       'fonts/NotoSansTC-han-500.ttf': 'acb15e1a0f918bbc2a0eca390e56df81e0ae9f2d75a7d59ec0871546d06e1b27',
+                       'fonts/NotoSansTC-han-700.ttf': '320f68b2eed33ffbd0181ed2e6a84322b6de50896981d720e5602a4243d691fe',
+                       'screen_manager/app/fonts/NotoSansTC-han-400.ttf': 'd3c679fe910007a161b5b5d5c778649f19b7c023c287c6cafa65b4c3eebf2faa',
+                       'screen_manager/app/fonts/NotoSansTC-han-500.ttf': 'acb15e1a0f918bbc2a0eca390e56df81e0ae9f2d75a7d59ec0871546d06e1b27',
+                       'screen_manager/app/fonts/NotoSansTC-han-700.ttf': '320f68b2eed33ffbd0181ed2e6a84322b6de50896981d720e5602a4243d691fe'}
 FORK_TC_FONTS = {'fonts/NotoSansTC-OFL.txt', 'fonts/NotoSansTC-han-400.ttf',
                  'fonts/NotoSansTC-han-500.ttf', 'fonts/NotoSansTC-han-700.ttf',
                  'screen_manager/app/fonts/NotoSansTC-han-400.ttf',
