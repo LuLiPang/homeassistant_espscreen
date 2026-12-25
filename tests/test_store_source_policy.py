@@ -42,7 +42,7 @@ class StorePolicy(unittest.TestCase):
         policy = importlib.import_module('store_policy')
         self.assertEqual(policy.MANAGER_VERSION, '0.4.129')
         self.assertEqual(policy.MANAGER_COMMIT, '6a697c527905ba9a00996166535f1c6f34edc43c')
-        self.assertEqual(policy.STORE_VERSION, '0.4.129.3')
+        self.assertEqual(policy.STORE_VERSION, '0.4.129.4')
         # Approved immutable firmware source policy (reviewed 20261225).
         self.assertEqual(policy.FIRMWARE_POLICY, {
             'repository': 'https://github.com/LuLiPang/homeassistant_espscreen',
@@ -67,6 +67,8 @@ class StorePolicy(unittest.TestCase):
             self.assertIn('url: https://github.com/LuLiPang/homeassistant_espscreen', written)
             self.assertIn('ref: screens-v0.4.129.1', written)
             self.assertIn('GITHUB_REF: "screens-v0.4.129.1"', written)
+            self.assertIn('GITHUB_URL: "https://github.com/LuLiPang/homeassistant_espscreen"', written)
+            self.assertIn('GITHUB_RAW: "https://raw.githubusercontent.com/LuLiPang/homeassistant_espscreen"', written)
             self.assertNotIn('ref: None', written)
             self.assertNotIn('MaxGramser', written)
 
@@ -80,6 +82,7 @@ class StorePolicy(unittest.TestCase):
             bridge = (Path(tmp)/'profiles'/'hall.bridge.yaml').read_text()
             self.assertIn('url: https://github.com/LuLiPang/homeassistant_espscreen', bridge)
             self.assertIn('ref: screens-v0.4.129.1', bridge)
+            self.assertIn('GITHUB_URL: \"https://github.com/LuLiPang/homeassistant_espscreen\"', bridge)
             self.assertNotIn('ref: None', bridge)
 
     def test_follow_release_preserves_exact_refs_and_missing_override(self):

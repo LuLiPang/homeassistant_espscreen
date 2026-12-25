@@ -53,9 +53,13 @@ def installation_yaml(data):
     shape = SHAPES[board]
     own = {**hanging(shape, data), **own_choices(shape, data), **own_chip(data)}
     # The components and fonts come from the branch the board package does (packages/<key>.yaml), main unless the app
-    # runs in another channel. New screens build from the approved immutable firmware source policy (20261225).
+    # runs in another channel. New screens build from the approved immutable firmware source policy (20261225): the
+    # ref and the repository alike, so the components and the fonts come from the same repository as the package.
     if policy['ref'] != REF:
         own['GITHUB_REF'] = policy['ref']
+        own['GITHUB_URL'] = policy['repository']
+        own['GITHUB_RAW'] = policy['repository'].replace(
+            'https://github.com/', 'https://raw.githubusercontent.com/')
     own_lines = ''.join(f'  {key}: {quote(value)}\n' for key, value in own.items())
     # An OTA password, not yet `ota: encryption:` with the api key: ESPHome before 2026.9 refuses that, and the owner's
     # ESPHome Device Builder may still be older (docs/RELEASING.md, "ESPHome versions").

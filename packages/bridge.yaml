@@ -13,6 +13,9 @@ substitutions:
   # The branch of the components, as in the screen's own package (packages/<key>.yaml): the bridge carries the
   # screen's substitutions, so a screen of the dev channel builds its bridge from dev as well.
   GITHUB_REF: "main"
+  # The repository the components come from, as in the screen's own package: a screen built from another
+  # repository's release writes GITHUB_URL next to GITHUB_REF, and the bridge carries that too.
+  GITHUB_URL: "https://github.com/MaxGramser/homeassistant_espscreen"
 
 packages:
   build: !include hardware/esp-idf.yaml
@@ -20,7 +23,7 @@ packages:
 external_components:
   - source:
       type: git
-      url: https://github.com/MaxGramser/homeassistant_espscreen.git
+      url: ${GITHUB_URL}.git
       ref: ${GITHUB_REF}
       path: components
     refresh: 0s

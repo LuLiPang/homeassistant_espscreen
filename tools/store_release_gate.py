@@ -18,7 +18,7 @@ OFFICIAL = '6a697c527905ba9a00996166535f1c6f34edc43c'
 FORK = '7fedd8509aa0a653bdfe4542b7ec194c8eff7d22'
 PREDECESSOR = 'f4f30b3d0f4e85e82401521c24e67c83370490bd'
 FORK_TC_BASE = '628f8a4137c3e0d019b2f8a54604755fbb3a6ffd'
-VERSION = '0.4.129.3'
+VERSION = '0.4.129.4'
 URL = 'https://github.com/LuLiPang/homeassistant_espscreen'
 IMAGE = 'ghcr.io/lulipang/tessera-screen-manager-zh-hant'
 ALLOWED = {'repository.yaml', 'screen_manager/config.yaml', 'screen_manager/Dockerfile',
@@ -36,6 +36,29 @@ REPAIRS = {'screen_manager/app/'+name for name in
             'firmware/jobs.py', 'plugins/building.py', 'routes/plugins.py', 'updates.py', 'store_policy.py')}
 # 0.4.129.3: profile recognition accepts the approved firmware policy repository as ours.
 ALLOWED |= {'screen_manager/app/firmware/profile_yaml.py'}
+# 0.4.129.4 (owner-approved 20261225): board packages fetch their components and fonts from the
+# repository the screen was built from (GITHUB_URL/GITHUB_RAW substitutions, defaulting to
+# upstream), so a fork-only immutable ref no longer fails on the upstream repository. The board
+# files are regenerated from tools/generate_entries.py; packages/bridge.yaml is hand-written.
+GENERATED_BOARD_PACKAGES = {'packages/bridge.yaml', 'packages/crowpanel101.yaml',
+                            'packages/cyd.yaml', 'packages/cyd9342.yaml',
+                            'packages/freenovefnk0104s.yaml', 'packages/guition.yaml',
+                            'packages/hosyond40.yaml', 'packages/jc1060p470.yaml',
+                            'packages/jc1060p470v2.yaml', 'packages/jc3248w535.yaml',
+                            'packages/jc4880p443.yaml', 'packages/jc8012p4a1.yaml',
+                            'packages/jc8012p4a1v2.yaml', 'packages/jc8012p4a1v3.yaml',
+                            'packages/jc8048w550ci.yaml', 'packages/reterminald1001.yaml',
+                            'packages/reterminale1001.yaml', 'packages/reterminalsticky.yaml',
+                            'packages/sensecapd1.yaml', 'packages/sunton8048s070.yaml',
+                            'packages/tab5.yaml', 'packages/waveshare101.yaml',
+                            'packages/waveshare101v3.yaml', 'packages/waveshare35.yaml',
+                            'packages/waveshare43.yaml', 'packages/waveshare43c.yaml',
+                            'packages/waveshare4b.yaml', 'packages/waveshare4v4.yaml',
+                            'packages/waveshare5.yaml', 'packages/waveshare7.yaml',
+                            'packages/waveshare7b.yaml', 'packages/wavesharep4.yaml',
+                            'packages/wavesharep47.yaml', 'packages/wavesharep47b.yaml',
+                            'packages/wt32sc01plus.yaml'}
+ALLOWED |= GENERATED_BOARD_PACKAGES | {'tools/generate_entries.py'}
 # Owner-approved 20261223 locale repair (0.4.124.2): eight Simplified-character
 # strings corrected in the served locale and mirrored in its compiled web bundle.
 # The bundle filename embeds a content hash; a future full web rebuild regenerates

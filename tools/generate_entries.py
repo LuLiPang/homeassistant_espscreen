@@ -25,6 +25,7 @@ import profiles  # noqa: E402
 
 ROOT = profiles.ROOT
 REPO = 'https://github.com/MaxGramser/homeassistant_espscreen'
+RAW = REPO.replace('https://github.com/', 'https://raw.githubusercontent.com/')
 
 
 def components(board):
@@ -55,8 +56,13 @@ def package_entry(board):
 substitutions:
   # The branch the components and the fonts come from: main, or dev for a screen of the app's dev channel, which
   # writes GITHUB_REF into the screen's own YAML next to the `ref:` of this package (docs/RELEASING.md, "Testing dev").
+  # The repository it comes from, likewise: a screen built from another repository's release (the fork's immutable
+  # tags) writes GITHUB_URL and GITHUB_RAW next to GITHUB_REF, so the components and the fonts come from the same
+  # repository as the package itself.
   GITHUB_REF: "main"
-  FONT_DIR: "https://raw.githubusercontent.com/MaxGramser/homeassistant_espscreen/${{GITHUB_REF}}/fonts"
+  GITHUB_URL: "{REPO}"
+  GITHUB_RAW: "{RAW}"
+  FONT_DIR: "${{GITHUB_RAW}}/${{GITHUB_REF}}/fonts"
 
 packages:
   core: !include core.yaml
@@ -65,7 +71,7 @@ packages:
 external_components:
   - source:
       type: git
-      url: {REPO}.git
+      url: ${{GITHUB_URL}}.git
       ref: ${{GITHUB_REF}}
       path: components
     refresh: 0s
