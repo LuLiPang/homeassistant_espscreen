@@ -5,7 +5,7 @@ approval. Changing this source policy requires separate review and acceptance.
 Approved 20261225 (review: tessera-ota-20261225/FIRMWARE-POLICY-REVIEW.zh-TW.md,
 decision: approve policy, allow new installations; automatic work stays held).
 """
-STORE_VERSION = '0.4.129.2'
+STORE_VERSION = '0.4.129.3'
 MANAGER_VERSION = '0.4.129'
 MANAGER_COMMIT = '6a697c527905ba9a00996166535f1c6f34edc43c'
 # Approved immutable firmware repository/ref pair (separately reviewed 20261225).

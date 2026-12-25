@@ -18,7 +18,7 @@ OFFICIAL = '6a697c527905ba9a00996166535f1c6f34edc43c'
 FORK = '7fedd8509aa0a653bdfe4542b7ec194c8eff7d22'
 PREDECESSOR = 'f4f30b3d0f4e85e82401521c24e67c83370490bd'
 FORK_TC_BASE = '628f8a4137c3e0d019b2f8a54604755fbb3a6ffd'
-VERSION = '0.4.129.2'
+VERSION = '0.4.129.3'
 URL = 'https://github.com/LuLiPang/homeassistant_espscreen'
 IMAGE = 'ghcr.io/lulipang/tessera-screen-manager-zh-hant'
 ALLOWED = {'repository.yaml', 'screen_manager/config.yaml', 'screen_manager/Dockerfile',
@@ -34,6 +34,8 @@ ALLOWED |= {'tools/make_han_faces.py', 'web/wasm/test_traditional_chinese.mjs',
 REPAIRS = {'screen_manager/app/'+name for name in
            ('core/release.py', 'core/installation.py', 'firmware/edits.py', 'firmware/bridge.py',
             'firmware/jobs.py', 'plugins/building.py', 'routes/plugins.py', 'updates.py', 'store_policy.py')}
+# 0.4.129.3: profile recognition accepts the approved firmware policy repository as ours.
+ALLOWED |= {'screen_manager/app/firmware/profile_yaml.py'}
 # Owner-approved 20261223 locale repair (0.4.124.2): eight Simplified-character
 # strings corrected in the served locale and mirrored in its compiled web bundle.
 # The bundle filename embeds a content hash; a future full web rebuild regenerates

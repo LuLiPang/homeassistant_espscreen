@@ -42,7 +42,7 @@ class StorePolicy(unittest.TestCase):
         policy = importlib.import_module('store_policy')
         self.assertEqual(policy.MANAGER_VERSION, '0.4.129')
         self.assertEqual(policy.MANAGER_COMMIT, '6a697c527905ba9a00996166535f1c6f34edc43c')
-        self.assertEqual(policy.STORE_VERSION, '0.4.129.2')
+        self.assertEqual(policy.STORE_VERSION, '0.4.129.3')
         # Approved immutable firmware source policy (reviewed 20261225).
         self.assertEqual(policy.FIRMWARE_POLICY, {
             'repository': 'https://github.com/LuLiPang/homeassistant_espscreen',
@@ -63,6 +63,12 @@ class StorePolicy(unittest.TestCase):
             self.assertEqual(result['file'], 'hall.yaml')
             self.assertTrue((Path(tmp)/'profiles'/'hall.yaml').is_file())
             self.assertTrue((Path(tmp)/'profiles'/'hall.local.yaml').is_file())
+            written = (Path(tmp)/'profiles'/'hall.yaml').read_text()
+            self.assertIn('url: https://github.com/LuLiPang/homeassistant_espscreen', written)
+            self.assertIn('ref: screens-v0.4.129.1', written)
+            self.assertIn('GITHUB_REF: "screens-v0.4.129.1"', written)
+            self.assertNotIn('ref: None', written)
+            self.assertNotIn('MaxGramser', written)
 
     def test_bridge_preparation_proceeds_under_approved_policy(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -71,6 +77,10 @@ class StorePolicy(unittest.TestCase):
                           'wifi_ssid': 'TestNet', 'wifi_password': 'testpass123'})
             self.assertEqual(owner.bridge('hall.yaml'), 'hall.bridge.yaml')
             self.assertTrue((Path(tmp)/'profiles'/'hall.bridge.yaml').is_file())
+            bridge = (Path(tmp)/'profiles'/'hall.bridge.yaml').read_text()
+            self.assertIn('url: https://github.com/LuLiPang/homeassistant_espscreen', bridge)
+            self.assertIn('ref: screens-v0.4.129.1', bridge)
+            self.assertNotIn('ref: None', bridge)
 
     def test_follow_release_preserves_exact_refs_and_missing_override(self):
         for channel in (None, 'main', 'dev'):

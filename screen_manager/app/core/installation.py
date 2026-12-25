@@ -7,7 +7,7 @@ import secrets
 import chip_revision
 import store_policy
 from i18n import t
-from core.release import ref, REF, REPO
+from core.release import REF
 from core.screens import BOARD_KEYS, ORIENTATIONS, SHAPES
 
 __all__ = ('hotspot_name', 'installation_yaml', 'old_hotspot_name')
@@ -36,7 +36,7 @@ def quote(text):
 
 
 def installation_yaml(data):
-    store_policy.require_firmware_policy()
+    policy = store_policy.require_firmware_policy()
     board, name, friendly = data.get('board'), data.get('name'), data.get('friendly_name')
     if board not in BOARD_KEYS or not isinstance(name, str) or not re.fullmatch(r'[a-z][a-z0-9-]{0,29}', name):
         raise ValueError(t('addon.errors.firmware.board_and_name'))
@@ -53,9 +53,9 @@ def installation_yaml(data):
     shape = SHAPES[board]
     own = {**hanging(shape, data), **own_choices(shape, data), **own_chip(data)}
     # The components and fonts come from the branch the board package does (packages/<key>.yaml), main unless the app
-    # runs in another channel.
-    if ref() != REF:
-        own['GITHUB_REF'] = ref()
+    # runs in another channel. New screens build from the approved immutable firmware source policy (20261225).
+    if policy['ref'] != REF:
+        own['GITHUB_REF'] = policy['ref']
     own_lines = ''.join(f'  {key}: {quote(value)}\n' for key, value in own.items())
     # An OTA password, not yet `ota: encryption:` with the api key: ESPHome before 2026.9 refuses that, and the owner's
     # ESPHome Device Builder may still be older (docs/RELEASING.md, "ESPHome versions").
@@ -82,8 +82,8 @@ esphome:
 
 packages:
   display:
-    url: {REPO}
-    ref: {ref()}
+    url: {policy['repository']}
+    ref: {policy['ref']}
     files: [packages/{board}.yaml]
     refresh: 0s
   local_overrides: !include {name}.local.yaml

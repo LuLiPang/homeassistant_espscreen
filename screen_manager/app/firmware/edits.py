@@ -11,7 +11,7 @@ import yaml
 
 import chip_revision
 import store_policy
-from core import REF, REPO, SHAPES, channel, hotspot_name, old_hotspot_name, our_ref, ref
+from core import REF, SHAPES, channel, hotspot_name, is_our_url, old_hotspot_name, our_ref, ref
 from firmware.profile_yaml import ProfileText, esphome_ota, mapping, read_yaml
 
 LOG = logging.getLogger('screen_manager')
@@ -112,7 +112,7 @@ class Edits:
             return False
         profile = ProfileText(self.profile(name))
         packages = mapping(profile.data, 'packages')
-        ours = [key for key, entry in packages.items() if isinstance(entry, dict) and REPO in str(entry.get('url', ''))]
+        ours = [key for key, entry in packages.items() if isinstance(entry, dict) and is_our_url(entry.get('url'))]
         if not ours or any(not our_ref(packages[key].get('ref')) for key in ours):
             return False
         moving = [key for key in ours if packages[key]['ref'] != branch]

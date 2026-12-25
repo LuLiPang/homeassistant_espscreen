@@ -89,3 +89,15 @@ def our_ref(value):
     """A `ref:` the app may move: main, dev or one of its own release tags. A tag, a commit, a branch or a fork the
     owner chose stays theirs."""
     return isinstance(value, str) and (value in CHANNELS.values() or bool(RELEASE_TAG.match(value)))
+
+
+def is_our_url(url):
+    """Whether a package `url:` pulls this project's board package: the upstream repository, or the approved
+    immutable firmware source repository of this Store distribution (20261225)."""
+    if not isinstance(url, str):
+        return False
+    if REPO in url:
+        return True
+    import store_policy
+    policy = store_policy.FIRMWARE_POLICY
+    return isinstance(policy, dict) and policy.get('repository') in url

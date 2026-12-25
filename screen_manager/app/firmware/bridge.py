@@ -4,7 +4,6 @@ import json
 
 import atomic
 import store_policy
-from core import REPO, ref
 from firmware.profile_yaml import ProfileText, esphome_ota, profile_meta, read_yaml
 from i18n import t
 
@@ -24,11 +23,11 @@ class Bridge:
         purpose: Home Assistant removes the entities a device stops offering, so the bridge must not talk to it. The
         screen is simply away for the minute this takes. A profile that keeps one of those blocks somewhere else (an
         include) cannot be bridged, and says so."""
-        store_policy.require_firmware_policy()
+        policy = store_policy.require_firmware_policy()
         if name.endswith(self.BRIDGE_SUFFIX) or not self.wide_slots(name):
             raise ValueError(t('addon.errors.firmware.choose_profile'))
         profile = ProfileText(self.profile(name))
-        content = self._bridge_yaml(profile)
+        content = self._bridge_yaml(profile, policy)
         if content is None:
             raise ValueError(t('addon.errors.firmware.profile_invalid'))
         _, path = self.sidecar(name, self.BRIDGE_SUFFIX)
@@ -36,7 +35,7 @@ class Bridge:
         return path.name
 
     @staticmethod
-    def _bridge_yaml(profile):
+    def _bridge_yaml(profile, policy):
         """The bridge's YAML, or None when the profile's own blocks could not be taken over word for word."""
         data, meta = profile.data if isinstance(profile.data, dict) else {}, profile_meta(profile.text) or {}
         ours = esphome_ota(data)
@@ -53,8 +52,8 @@ class Bridge:
 
 packages:
   bridge:
-    url: {REPO}
-    ref: {ref()}
+    url: {policy['repository']}
+    ref: {policy['ref']}
     files: [packages/bridge.yaml]
     refresh: 0s
 
