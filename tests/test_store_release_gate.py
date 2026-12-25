@@ -19,7 +19,7 @@ class StoreGate(unittest.TestCase):
         def altered(path, *args, **kwargs):
             value = real(path, *args, **kwargs)
             if path.name == 'store_policy.py':
-                return value.replace('FIRMWARE_POLICY = None', "FIRMWARE_POLICY = ('https://example.invalid/fork', 'main')")
+                return value.replace("'ref': 'screens-v0.4.129.1'", "'ref': 'main'")
             return value
         with patch.object(Path, 'read_text', altered):
             with self.assertRaisesRegex(ValueError, 'firmware policy'):

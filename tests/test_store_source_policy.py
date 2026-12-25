@@ -40,25 +40,37 @@ class StorePolicy(unittest.TestCase):
 
     def test_manager_provenance_is_independent_and_fixed(self):
         policy = importlib.import_module('store_policy')
-        self.assertEqual(policy.MANAGER_VERSION, '0.4.127')
-        self.assertEqual(policy.MANAGER_COMMIT, '3e48ff736c33a559fa1f80bb81fb7804f2db7698')
-        self.assertEqual(policy.STORE_VERSION, '0.4.127.1')
-        self.assertIsNone(policy.FIRMWARE_POLICY)
+        self.assertEqual(policy.MANAGER_VERSION, '0.4.129')
+        self.assertEqual(policy.MANAGER_COMMIT, '6a697c527905ba9a00996166535f1c6f34edc43c')
+        self.assertEqual(policy.STORE_VERSION, '0.4.129.2')
+        # Approved immutable firmware source policy (reviewed 20261225).
+        self.assertEqual(policy.FIRMWARE_POLICY, {
+            'repository': 'https://github.com/LuLiPang/homeassistant_espscreen',
+            'ref': 'screens-v0.4.129.1',
+            'commit': '5303a9343f80c8b9daba3c0afd0d4d0504973819',
+        })
+        self.assertEqual(policy.require_firmware_policy(), policy.FIRMWARE_POLICY)
         with patch.dict(os.environ, {'SCREEN_CHANNEL': 'dev', 'GITHUB_REF': 'main'}):
+            # Automatic firmware work stays held; only new installation is allowed.
             self.assertTrue(policy.automatic_firmware_held())
             self.assertIsNone(core.ref())
 
-    def test_new_profile_preparation_refuses_before_any_files(self):
+    def test_new_profile_preparation_writes_profile_under_approved_policy(self):
         with tempfile.TemporaryDirectory() as tmp:
             owner = firmware.Firmware(Path(tmp)/'profiles', tmp)
-            with self.assertRaisesRegex(ValueError, 'firmware source policy'):
-                owner.create({'board': 'cyd', 'name': 'hall', 'friendly_name': 'Hall'})
-            self.assertEqual(list(Path(tmp).rglob('*')), [])
+            result = owner.create({'board': 'cyd', 'name': 'hall', 'friendly_name': 'Hall',
+                                   'wifi_ssid': 'TestNet', 'wifi_password': 'testpass123'})
+            self.assertEqual(result['file'], 'hall.yaml')
+            self.assertTrue((Path(tmp)/'profiles'/'hall.yaml').is_file())
+            self.assertTrue((Path(tmp)/'profiles'/'hall.local.yaml').is_file())
 
-    def test_bridge_preparation_refuses_before_profile_access(self):
-        owner = firmware.Firmware.__new__(firmware.Firmware)
-        with self.assertRaisesRegex(ValueError, 'firmware source policy'):
-            owner.bridge('hall.yaml')
+    def test_bridge_preparation_proceeds_under_approved_policy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            owner = firmware.Firmware(Path(tmp)/'profiles', tmp)
+            owner.create({'board': 'cyd', 'name': 'hall', 'friendly_name': 'Hall',
+                          'wifi_ssid': 'TestNet', 'wifi_password': 'testpass123'})
+            self.assertEqual(owner.bridge('hall.yaml'), 'hall.bridge.yaml')
+            self.assertTrue((Path(tmp)/'profiles'/'hall.bridge.yaml').is_file())
 
     def test_follow_release_preserves_exact_refs_and_missing_override(self):
         for channel in (None, 'main', 'dev'):

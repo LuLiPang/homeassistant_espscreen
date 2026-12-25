@@ -2,12 +2,18 @@
 
 No environment variable, Supervisor slug or Store revision grants firmware source
 approval. Changing this source policy requires separate review and acceptance.
+Approved 20261225 (review: tessera-ota-20261225/FIRMWARE-POLICY-REVIEW.zh-TW.md,
+decision: approve policy, allow new installations; automatic work stays held).
 """
-STORE_VERSION = '0.4.129.1'
+STORE_VERSION = '0.4.129.2'
 MANAGER_VERSION = '0.4.129'
 MANAGER_COMMIT = '6a697c527905ba9a00996166535f1c6f34edc43c'
-# No approved immutable firmware repository/ref pair has been supplied.
-FIRMWARE_POLICY = None
+# Approved immutable firmware repository/ref pair (separately reviewed 20261225).
+FIRMWARE_POLICY = {
+    'repository': 'https://github.com/LuLiPang/homeassistant_espscreen',
+    'ref': 'screens-v0.4.129.1',
+    'commit': '5303a9343f80c8b9daba3c0afd0d4d0504973819',
+}
 
 
 def automatic_firmware_held():
@@ -15,10 +21,14 @@ def automatic_firmware_held():
 
     Explicit existing-profile operations are not an automatic startup grant.
     This distribution has no runtime/environment override for this hold.
+    New installations are allowed under the approved FIRMWARE_POLICY (20261225);
+    lifting this hold requires a separate re-certification round.
     """
     return True
 
 
 def require_firmware_policy():
-    """Refuse new firmware preparation until a separately reviewed source policy exists."""
-    raise ValueError('No approved immutable firmware source policy for this Store distribution')
+    """Return the approved immutable firmware source policy."""
+    if FIRMWARE_POLICY is None:
+        raise ValueError('No approved immutable firmware source policy for this Store distribution')
+    return FIRMWARE_POLICY
