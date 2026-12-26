@@ -42,7 +42,7 @@ class StorePolicy(unittest.TestCase):
         policy = importlib.import_module('store_policy')
         self.assertEqual(policy.MANAGER_VERSION, '0.4.129')
         self.assertEqual(policy.MANAGER_COMMIT, '6a697c527905ba9a00996166535f1c6f34edc43c')
-        self.assertEqual(policy.STORE_VERSION, '0.4.129.6')
+        self.assertEqual(policy.STORE_VERSION, '0.4.129.7')
         # Approved immutable firmware source policy (reviewed 20261225).
         self.assertEqual(policy.FIRMWARE_POLICY, {
             'repository': 'https://github.com/LuLiPang/homeassistant_espscreen',
