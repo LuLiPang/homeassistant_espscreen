@@ -104,6 +104,15 @@ class AppLetters(unittest.TestCase):
     def tearDown(self):
         i18n.SCREENS['language'] = self.was
 
+    def test_garden_names_keep_their_han_letters(self):
+        names = ('紫藤', '桃', '茉莉', '葛藤')
+        self.screen_letters('zh-Hant')
+        for name in names:
+            with self.subTest(name=name):
+                self.assertEqual(drawn_text.drawable(name), name)
+        self.screen_letters('en')
+        self.assertEqual(drawn_text.drawable('茉莉Garden'), 'Garden')
+
     def screen_letters(self, language):
         """The letters a screen built in `language` bakes into its five text fonts (drawn_text.glyphs(), read with
         the screen's language set the way a built screen sets it)."""

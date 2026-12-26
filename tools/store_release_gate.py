@@ -13,12 +13,12 @@ import subprocess
 # 0.4.124-era private base 628f8a4 is recorded as provenance private_base and stays the byte
 # source for the fork's Traditional-Chinese fonts. PREDECESSOR is the official 0.4.124 release
 # whose workflow bytes are retained (the former eb12fe7 import commit is unreachable).
-BASE = '6a697c527905ba9a00996166535f1c6f34edc43c'
-OFFICIAL = '6a697c527905ba9a00996166535f1c6f34edc43c'
-FORK = '7fedd8509aa0a653bdfe4542b7ec194c8eff7d22'
+BASE = 'c5c577c5ce6d692f9853019dac07d1d4027c1f60'
+OFFICIAL = 'c5c577c5ce6d692f9853019dac07d1d4027c1f60'
+FORK = '43423d34d84ba97dd9e9bd89cf38595b7d38cd07'
 PREDECESSOR = 'f4f30b3d0f4e85e82401521c24e67c83370490bd'
 FORK_TC_BASE = '628f8a4137c3e0d019b2f8a54604755fbb3a6ffd'
-VERSION = '0.4.129.7'
+VERSION = '0.4.132.1'
 URL = 'https://github.com/LuLiPang/homeassistant_espscreen'
 IMAGE = 'ghcr.io/lulipang/tessera-screen-manager-zh-hant'
 ALLOWED = {'repository.yaml', 'screen_manager/config.yaml', 'screen_manager/Dockerfile',
@@ -142,7 +142,7 @@ def check_distribution(root):
                  if isinstance(node, ast.Assign) and len(node.targets) == 1
                  and isinstance(node.targets[0], ast.Name)}
     require(constants.get('STORE_VERSION') == VERSION, 'Store/display policy version')
-    require(constants.get('MANAGER_VERSION') == '0.4.129'
+    require(constants.get('MANAGER_VERSION') == '0.4.132'
             and constants.get('MANAGER_COMMIT') == OFFICIAL, 'Manager provenance policy')
     require(constants.get('FIRMWARE_POLICY') == {
         'repository': 'https://github.com/LuLiPang/homeassistant_espscreen',
@@ -172,19 +172,19 @@ def check(root, expected):
     changed = {x for x in git(root, 'diff', '--name-only', BASE, head).decode().splitlines()
                if not x.startswith(BUILD_OUTPUTS)}
     require(changed <= ALLOWED, 'unapproved base delta: '+str(sorted(changed-ALLOWED)))
-    require(git(root, 'rev-parse', 'refs/private/official-04129').decode().strip() == OFFICIAL, 'official provenance ref')
+    require(git(root, 'rev-parse', 'refs/private/official-04132').decode().strip() == OFFICIAL, 'official provenance ref')
     require(git(root, 'rev-parse', 'refs/private/fork-main').decode().strip() == FORK, 'fork provenance ref')
     # FORK ancestry over OFFICIAL is not asserted: fork main and upstream main
     # are divergent lines in this shallow clone; FORK provenance is enforced by
     # the refs/private/fork-main identity and provenance JSON checks instead.
     official = git(root, 'show', OFFICIAL+':screen_manager/config.yaml').decode()
-    require('version: "0.4.129"' in official, 'official manifest version')
-    require(git(root, 'rev-parse', 'refs/tags/screens-v0.4.129').decode().strip() == OFFICIAL, 'official tag identity')
+    require('version: "0.4.132"' in official, 'official manifest version')
+    require(git(root, 'rev-parse', 'refs/tags/screens-v0.4.132').decode().strip() == OFFICIAL, 'official tag identity')
     provenance = json.loads((root/'release/private-store-provenance.json').read_text())
     require(provenance['base'] == BASE and provenance['official_commit'] == OFFICIAL
             and provenance['fork_default_commit'] == FORK and provenance['publication_allowed'] is False
-            and provenance['official_tag'] == 'screens-v0.4.129'
-            and provenance['official_version'] == '0.4.129'
+            and provenance['official_tag'] == 'screens-v0.4.132'
+            and provenance['official_version'] == '0.4.132'
             and provenance['source_predecessor'] == PREDECESSOR
             and provenance['firmware_policy'] is None
             and provenance['automatic_firmware_held'] is True,

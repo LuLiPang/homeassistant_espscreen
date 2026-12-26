@@ -30,7 +30,7 @@ const han = await draw('門'), box = await draw('\u{FFFFE}');
 assert.ok(han.objects.some(o => /\d+月\d+日/.test(o.text || '')), 'date is translated');
 assert.ok(han.objects.some(o => o.text === '關閉'), 'off state is translated');
 assert.notDeepEqual(han.pixels, box.pixels, 'Han is drawn differently from a missing glyph');
-for (const glyph of '監短率氏稍寒意公尺相偏陣') {
+for (const glyph of '監短率氏稍寒意公尺相偏陣桃茉莉葛藤') {
   const rendered = await draw(glyph);
   assert.notDeepEqual(rendered.pixels, box.pixels, `${glyph} does not render as a missing glyph`);
 }
