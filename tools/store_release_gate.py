@@ -13,12 +13,12 @@ import subprocess
 # 0.4.124-era private base 628f8a4 is recorded as provenance private_base and stays the byte
 # source for the fork's Traditional-Chinese fonts. PREDECESSOR is the official 0.4.124 release
 # whose workflow bytes are retained (the former eb12fe7 import commit is unreachable).
-BASE = 'c5c577c5ce6d692f9853019dac07d1d4027c1f60'
-OFFICIAL = 'c5c577c5ce6d692f9853019dac07d1d4027c1f60'
-FORK = '43423d34d84ba97dd9e9bd89cf38595b7d38cd07'
+BASE = '824fe8d5981960b1254d574e9cd2cfbbca6c79a8'
+OFFICIAL = '824fe8d5981960b1254d574e9cd2cfbbca6c79a8'
+FORK = '49e1c36590bdfad0f1b84543f9b7f8df35b2aa02'
 PREDECESSOR = 'f4f30b3d0f4e85e82401521c24e67c83370490bd'
 FORK_TC_BASE = '628f8a4137c3e0d019b2f8a54604755fbb3a6ffd'
-VERSION = '0.4.132.1'
+VERSION = '0.4.133.1'
 URL = 'https://github.com/LuLiPang/homeassistant_espscreen'
 IMAGE = 'ghcr.io/lulipang/tessera-screen-manager-zh-hant'
 ALLOWED = {'repository.yaml', 'screen_manager/config.yaml', 'screen_manager/Dockerfile',
@@ -89,7 +89,7 @@ FORK_TC_FONTS = {'fonts/NotoSansTC-OFL.txt', 'fonts/NotoSansTC-han-400.ttf',
 BUILD_OUTPUTS = ('screen_manager/app/static/assets/', 'screen_manager/app/static/index.html',
                  'screen_manager/app/static/drawer.json',
                  'web/src/wasm/firmware_preview', 'web/src/wasm/fonts/', 'web/wasm/generated/')
-WORKFLOWS = ('build-cache.yml', 'ci.yml', 'docker.yml', 'ha-source.yml', 'preview.yml')
+WORKFLOWS = ('build-cache.yml', 'ci.yml', 'docker.yml', 'ha-source.yml', 'preview.yml', 'prebuilt.yml')
 ALLOWED |= REPAIRS | REVIEWED_LOCALE_REPAIRS | {'.github/'+directory+'/'+name for directory in
                     ('workflows', 'workflows-disabled') for name in WORKFLOWS}
 # D-R3 completion (20261224, measured BASE 3e48ff7 -> candidate overlay delta): the fork's
@@ -142,7 +142,7 @@ def check_distribution(root):
                  if isinstance(node, ast.Assign) and len(node.targets) == 1
                  and isinstance(node.targets[0], ast.Name)}
     require(constants.get('STORE_VERSION') == VERSION, 'Store/display policy version')
-    require(constants.get('MANAGER_VERSION') == '0.4.132'
+    require(constants.get('MANAGER_VERSION') == '0.4.133'
             and constants.get('MANAGER_COMMIT') == OFFICIAL, 'Manager provenance policy')
     require(constants.get('FIRMWARE_POLICY') == {
         'repository': 'https://github.com/LuLiPang/homeassistant_espscreen',
@@ -155,7 +155,8 @@ def check_distribution(root):
     kept = root/'.github/workflows-disabled'
     require({p.name for p in kept.iterdir()} == set(WORKFLOWS), 'retained workflow inventory')
     for name in WORKFLOWS:
-        require((kept/name).read_bytes() == git(root, 'show', PREDECESSOR+':.github/workflows/'+name),
+        source = OFFICIAL if name == 'prebuilt.yml' else PREDECESSOR
+        require((kept/name).read_bytes() == git(root, 'show', source+':.github/workflows/'+name),
                 'retained workflow provenance bytes: '+name)
 
 def check(root, expected):
@@ -178,13 +179,13 @@ def check(root, expected):
     # are divergent lines in this shallow clone; FORK provenance is enforced by
     # the refs/private/fork-main identity and provenance JSON checks instead.
     official = git(root, 'show', OFFICIAL+':screen_manager/config.yaml').decode()
-    require('version: "0.4.132"' in official, 'official manifest version')
-    require(git(root, 'rev-parse', 'refs/tags/screens-v0.4.132').decode().strip() == OFFICIAL, 'official tag identity')
+    require('version: "0.4.133"' in official, 'official manifest version')
+    require(git(root, 'rev-parse', 'refs/tags/screens-v0.4.133').decode().strip() == OFFICIAL, 'official tag identity')
     provenance = json.loads((root/'release/private-store-provenance.json').read_text())
     require(provenance['base'] == BASE and provenance['official_commit'] == OFFICIAL
             and provenance['fork_default_commit'] == FORK and provenance['publication_allowed'] is False
-            and provenance['official_tag'] == 'screens-v0.4.132'
-            and provenance['official_version'] == '0.4.132'
+            and provenance['official_tag'] == 'screens-v0.4.133'
+            and provenance['official_version'] == '0.4.133'
             and provenance['source_predecessor'] == PREDECESSOR
             and provenance['firmware_policy'] is None
             and provenance['automatic_firmware_held'] is True,
