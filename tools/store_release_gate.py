@@ -18,7 +18,7 @@ OFFICIAL = '824fe8d5981960b1254d574e9cd2cfbbca6c79a8'
 FORK = '49e1c36590bdfad0f1b84543f9b7f8df35b2aa02'
 PREDECESSOR = 'f4f30b3d0f4e85e82401521c24e67c83370490bd'
 FORK_TC_BASE = '628f8a4137c3e0d019b2f8a54604755fbb3a6ffd'
-VERSION = '0.4.133.1'
+VERSION = '0.4.133.2'
 URL = 'https://github.com/LuLiPang/homeassistant_espscreen'
 IMAGE = 'ghcr.io/lulipang/tessera-screen-manager-zh-hant'
 ALLOWED = {'repository.yaml', 'screen_manager/config.yaml', 'screen_manager/Dockerfile',
@@ -146,8 +146,8 @@ def check_distribution(root):
             and constants.get('MANAGER_COMMIT') == OFFICIAL, 'Manager provenance policy')
     require(constants.get('FIRMWARE_POLICY') == {
         'repository': 'https://github.com/LuLiPang/homeassistant_espscreen',
-        'ref': 'screens-v0.4.129.1',
-        'commit': '5303a9343f80c8b9daba3c0afd0d4d0504973819',
+        'ref': 'screens-v0.4.133.1',
+        'commit': '3755bd18cd78c7c3b52806f2db0ebfb613bf05c7',
     }, 'unapproved firmware policy')
     active = root/'.github/workflows'
     require(not any(active.glob('*.yml')) and not any(active.glob('*.yaml')),
