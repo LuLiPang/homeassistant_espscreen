@@ -4,6 +4,7 @@ import json
 import re
 import secrets
 
+import board_file
 import chip_revision
 import store_policy
 from i18n import t
@@ -38,7 +39,9 @@ def quote(text):
 def installation_yaml(data):
     policy = store_policy.require_firmware_policy()
     board, name, friendly = data.get('board'), data.get('name'), data.get('friendly_name')
-    if board not in BOARD_KEYS or not isinstance(name, str) or not re.fullmatch(r'[a-z][a-z0-9-]{0,29}', name):
+    # A board someone added (docs/OWN_BOARDS.md) builds from the shared entry and its own file beside this YAML.
+    added = 'own' in SHAPES.get(board, {}) if isinstance(board, str) else False
+    if (board not in BOARD_KEYS and not added) or not isinstance(name, str) or not re.fullmatch(r'[a-z][a-z0-9-]{0,29}', name):
         raise ValueError(t('addon.errors.firmware.board_and_name'))
     if not isinstance(friendly, str) or not friendly.strip() or len(friendly) > 60:
         raise ValueError(t('addon.errors.firmware.friendly_name'))
@@ -60,6 +63,8 @@ def installation_yaml(data):
         own['GITHUB_URL'] = policy['repository']
         own['GITHUB_RAW'] = policy['repository'].replace(
             'https://github.com/', 'https://raw.githubusercontent.com/')
+    if added:
+        own['BOARD_ID'] = board   # over the maker's own word, so it never reads as a board of Tessera's
     own_lines = ''.join(f'  {key}: {quote(value)}\n' for key, value in own.items())
     # An OTA password, not yet `ota: encryption:` with the api key: ESPHome before 2026.9 refuses that, and the owner's
     # ESPHome Device Builder may still be older (docs/RELEASING.md, "ESPHome versions").
@@ -69,6 +74,7 @@ def installation_yaml(data):
     # gets the wide one after an update (docs/FLASH_LAYOUT.md). It has to stand here, in the screen's own YAML: ESPHome's
     # default for it would win over a line in a package.
     table_access = '    allow_partition_access: true\n' if shape.get('wide_slots') else ''
+    entry, board_line = (board_file.ENTRY, f'  board: !include {name}.board.yaml\n') if added else (f'packages/{board}.yaml', '')
     # Swipe between pages is on for a screen set up here: the line is the screen's start value until it stores a choice
     # of its own (packages/core.yaml, SWIPE_PAGES_DEFAULT). A profile written before has no line and keeps the core's off,
     # so an update never turns swiping on for a screen that is out there.
@@ -88,9 +94,9 @@ packages:
   display:
     url: {policy['repository']}
     ref: {policy['ref']}
-    files: [packages/{board}.yaml]
+    files: [{entry}]
     refresh: 0s
-  local_overrides: !include {name}.local.yaml
+{board_line}  local_overrides: !include {name}.local.yaml
 
 api:
   encryption:
