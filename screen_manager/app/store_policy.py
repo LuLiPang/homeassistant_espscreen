@@ -5,9 +5,9 @@ approval. Changing this source policy requires separate review and acceptance.
 Approved 20261225 (review: tessera-ota-20261225/FIRMWARE-POLICY-REVIEW.zh-TW.md,
 decision: approve policy, allow new installations; automatic work stays held).
 """
-STORE_VERSION = '0.4.136.2'
-MANAGER_VERSION = '0.4.136'
-MANAGER_COMMIT = '68cd4a73d0bb8bfec0afb89bf29dd8045f05c141'
+STORE_VERSION = '0.4.137.1'
+MANAGER_VERSION = '0.4.137'
+MANAGER_COMMIT = '8b93c116e7f03ddeea52068ab9f083cc777edc0e'
 # Approved immutable firmware repository/ref pair (separately reviewed 20261225).
 FIRMWARE_POLICY = {
     'repository': 'https://github.com/LuLiPang/homeassistant_espscreen',
