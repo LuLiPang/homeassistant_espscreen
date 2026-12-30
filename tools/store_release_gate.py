@@ -18,7 +18,7 @@ OFFICIAL = '68cd4a73d0bb8bfec0afb89bf29dd8045f05c141'
 FORK = '23a422f816130307ee65feeb69d3827bedb07756'
 PREDECESSOR = 'f4f30b3d0f4e85e82401521c24e67c83370490bd'
 FORK_TC_BASE = '628f8a4137c3e0d019b2f8a54604755fbb3a6ffd'
-VERSION = '0.4.136.1'
+VERSION = '0.4.136.2'
 URL = 'https://github.com/LuLiPang/homeassistant_espscreen'
 IMAGE = 'ghcr.io/lulipang/tessera-screen-manager-zh-hant'
 ALLOWED = {'repository.yaml', 'screen_manager/config.yaml', 'screen_manager/Dockerfile',
@@ -114,7 +114,7 @@ ALLOWED |= {'packages/core.yaml', 'packages/looks/standard.yaml',
 # rebuilt preview embeds the per-profile Han glyph tables (metadata), lifting the whole
 # binary past the 8 MB canary, so that guard rises to 10 MB; Han pixels roughly doubled
 # the packs, so the per-pack limit rises to 8 MB (tab5.bin lands at 5.96 MB, past the old 5 MB).
-ALLOWED |= {'web/tests/packed-firmware.spec.ts'}
+ALLOWED |= {'web/tests/packed-firmware.spec.ts', 'web/tests/page-gear-zh-hant.spec.ts'}
 
 def git(root, *args):
     return subprocess.check_output(['git', '-C', str(root), *args])

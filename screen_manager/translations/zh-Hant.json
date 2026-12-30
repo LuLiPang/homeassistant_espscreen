@@ -1844,6 +1844,54 @@
           "pride": "彩虹",
           "sky": "天氣"
         }
+      },
+      "vacuum_notice": {
+        "title": "通知",
+        "now": "請立即處理",
+        "care": "定期清理",
+        "find": "尋找",
+        "go_on": "繼續清掃",
+        "empty": "清空",
+        "solved": "已排除",
+        "done": "完成",
+        "over": "已超過清理時間 {n} 小時",
+        "due": "請進行定期清理",
+        "water": "水箱沒水了",
+        "water_do": "為掃地機器人的水箱加水",
+        "clean": "清水用完了",
+        "clean_do": "裝滿清水箱",
+        "dirty": "回收水箱已滿",
+        "dirty_do": "清空回收水箱",
+        "fluid": "地板清洗精用完了",
+        "fluid_do": "為充電座加清洗精",
+        "bin": "集塵容器已滿",
+        "bin_do": "清空集塵容器",
+        "bag": "集塵包已滿",
+        "bag_do": "更換充電座內的集塵包",
+        "no_bin": "未裝集塵容器",
+        "no_bin_do": "裝回集塵容器",
+        "duct": "吸塵不通",
+        "duct_do": "檢查集塵包與濾網",
+        "stuck": "掃地機器人卡住了",
+        "stuck_do": "把掃地機器人移到空地",
+        "lifted": "機身離地",
+        "lifted_do": "將掃地機器人平放在地上",
+        "lost": "找不到充電座",
+        "lost_do": "將掃地機器人放回充電座",
+        "filter": "濾網不通",
+        "filter_do": "清洗濾網",
+        "side": "邊刷卡住了",
+        "side_do": "清除卡住邊刷的東西",
+        "brush": "主刷卡住了",
+        "brush_do": "清除卡住主刷的東西",
+        "stopped": "已停止",
+        "stopped_do": "檢查掃地機器人",
+        "main_brush": "主刷",
+        "side_brush": "邊刷",
+        "air_filter": "濾網",
+        "sensors": "感測器",
+        "dock_strainer": "充電座濾網",
+        "dock_brush": "充電座的刷"
       }
     },
     "doorbell": {
@@ -4117,6 +4165,19 @@
         "note": "聯盟連結：您付的價格相同或更低。",
         "code": "想用其他方式在 {shop} 購物？請使用代碼 {code}。",
         "off": "現省 {n}%"
+      },
+      "unfinished": {
+        "title": "{name} 尚未安裝完成",
+        "made": "安裝尚未完成。",
+        "maybe": "Home Assistant 尚未加入這台螢幕，但螢幕可能已安裝韌體。",
+        "installed": "螢幕已安裝韌體，但尚未加入 Home Assistant。",
+        "adding": "螢幕已連上 Wi-Fi，Tessera 正在將它加入 Home Assistant。",
+        "asks": "Tessera 無法自動將這台螢幕加入 Home Assistant。請查看螢幕清單中的操作說明。",
+        "building": "正在建置螢幕韌體。",
+        "follow": "繼續安裝",
+        "other_cable": "USB 線接在其他裝置上",
+        "cost_keys": "如果重新開始，Tessera 會捨棄這台螢幕的韌體金鑰。你必須重新透過 USB 安裝，Home Assistant 才能加入這台螢幕。",
+        "cost_override": "你在覆寫 YAML 裡新增的內容也會一併移除。"
       }
     },
     "alerts": {
@@ -5243,7 +5304,10 @@
       "fill_device": "從裝置填入",
       "fill_device_hint": "選擇一個裝置，它的感測器就會填入下方。每一項仍可修改。",
       "fill_device_none": "沒有任何裝置配有兩個以上這類感測器",
-      "fill_device_count": "{n} 個感測器"
+      "fill_device_count": "{n} 個感測器",
+      "takeover": "全螢幕顯示",
+      "takeover_hint": "外掛程式會延伸到整個螢幕，顯示在頂端列與換頁按鈕後方；這些控制項仍可使用。",
+      "takeover_update": "下次更新這台螢幕的韌體後即可顯示。"
     },
     "build": {
       "plugins": "連同其外掛程式一併建置",
@@ -5980,6 +6044,14 @@
             "drag": "會出現名為 {drive} 的磁碟。將檔案拖放到它上面。磁碟會自行消失，晶片隨即啟動。",
             "did": "我已完成"
           }
+        },
+        "plug_sensor": {
+          "picture": "螢幕背面有一個支架，後方有兩個白色連接埠，USB 線位於兩者之間。請將感測器插在右側連接埠。",
+          "here": "插這裡",
+          "waiting": "正在等待感測器。",
+          "other_port": "感測器插在另一個連接埠。請將它移到 USB 線右側的連接埠。",
+          "found": "螢幕已偵測到感測器。",
+          "silent": "螢幕沒有回應，請確認螢幕已開機。"
         }
       },
       "buzzer": {
@@ -5992,6 +6064,15 @@
         "done_lead": "請到「事件」下方選擇它為警示與門鈴播放的聲音。",
         "update_title": "有更新的蜂鳴器韌體",
         "update_lead": "Tessera 有比這台螢幕蜂鳴器晶片上更新的韌體。只需約半分鐘。"
+      },
+      "is_done": "已完成",
+      "climate": {
+        "menu": "溫度感測器",
+        "title": "接上溫度感測器",
+        "lead": "包裝盒內附有一個室內溫溼度感測器。請查看螢幕背面，將感測器插到 USB 線右側的連接埠。",
+        "note": "不必關閉螢幕。如果不使用感測器，請選擇「稍後」。",
+        "done_title": "溫度感測器已可使用",
+        "done_lead": "溫度、溼度、二氧化碳與空氣品質都可在 Home Assistant 查看。你可以像其他感測器一樣，將它們加入頁面。"
       }
     },
     "welcome": {
@@ -6243,6 +6324,62 @@
       "no_screen": "現在沒有螢幕能執行這個。它必須線上，並具備最新韌體。",
       "tells": "它會告訴 Home Assistant 的內容",
       "tells_hint": "要啟動您自己的自動化：請在該處新增觸發，從其選單選擇「以 YAML 編輯」，並貼上這個。"
+    },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "極佳",
+        "good": "良好",
+        "fair": "普通",
+        "weak": "微弱"
+      },
+      "falls": "今日斷線",
+      "times": "{n} 次",
+      "trouble": {
+        "weak": "Wi-Fi 訊號經常偏弱",
+        "falls": "經常斷線"
+      },
+      "why": {
+        "weak": "這個位置今天大部分時間的 Wi-Fi 訊號都偏弱。請把螢幕移近路由器，或增設無線基地台。",
+        "falls": "螢幕未重新啟動，但一天內斷線了 {n} 次。如果其他螢幕也出現這個狀況，請先檢查路由器；如果只有這台，請將它移近路由器。"
+      }
+    },
+    "places": {
+      "gear": "設定此頁面",
+      "gear_aria": "設定第 {page} 頁",
+      "console": "控制台",
+      "widgets": "側欄",
+      "light": "淺色控制台",
+      "bar_settings": "頂端列設定",
+      "pager_settings": "底部列與頁面",
+      "page_settings": "頁面設定",
+      "add": "新增",
+      "inside": "內容",
+      "ground": "背景",
+      "ground_dark": "深色",
+      "ground_light": "淺色",
+      "takes_console": "暖氣、燈光、音樂、掃地機器人、門鎖與遮蔽物，都能使用可旋轉的環形控制項。",
+      "takes_widgets": "用來查看資訊：時間、天氣、行程、待辦清單、感測器和外掛程式的小工具。",
+      "room_console": "已使用 {n}／{most} 個環形控制項",
+      "room_widgets": "已使用 {n}／{most} 列",
+      "remove_console": "移除控制台",
+      "remove_widgets": "移除側欄",
+      "for_console": "適用於控制台",
+      "for_widgets": "適用於側欄",
+      "show_all": "重新顯示全部",
+      "only_widgets": "這個小工具只能放在側欄。",
+      "turn_on_console": "開啟控制台",
+      "turn_on_widgets": "開啟側欄",
+      "not_in_console": "這個項目不能放進控制台。圖塊庫現在只顯示相容的項目。",
+      "not_in_widgets": "這個項目不能放進側欄。圖塊庫現在只顯示相容的項目。",
+      "no_glass": "螢幕太小，無法容納這個項目。",
+      "page_full": "沒有其他頁面可容納需要移出的圖塊。",
+      "there": "這個頁面已經有一個了。",
+      "console_full": "控制台已滿。將圖塊拖到環形控制項上即可交換。",
+      "column_full": "側欄已滿。請先縮短其中一個小工具的高度。",
+      "moved_on": "已移到第 {page} 頁的圖塊：{n} 個",
+      "off_with_widgets": "已移除側欄，以及只能放在該處的 {n} 個小工具。",
+      "update_screen": "這台螢幕目前無法顯示這個項目。請更新韌體後再查看。"
     }
   }
 }
