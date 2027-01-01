@@ -184,7 +184,7 @@
       "ends": "Endet",
       "night_brightness": "Helligkeit nachts",
       "night_lit": "Bildschirm nachts an",
-      "back_to_page_1": "Zurück zur Startseite",
+      "back_to_page_1": "Automatisch zur Startseite",
       "after": "Nach",
       "also_on_standby": "Auch im Standby",
       "swipe_between_pages": "Zwischen Seiten wischen",
@@ -214,7 +214,8 @@
       "do_not_disturb": "Nicht stören",
       "call_voice_switching": "Sprachumschaltung",
       "echo_cancellation": "Echounterdrückung",
-      "loop_pages": "Seiten im Kreis"
+      "loop_pages": "Seiten im Kreis",
+      "dock_standing": "Dock immer sichtbar"
     },
     "doorbell": {
       "sound_on": "Ton an",
@@ -1242,7 +1243,11 @@
         "zip": "Das ist keine Zip-Datei mit genau einem Board.",
         "slow": "Das Lesen des Boards hat zu lange gedauert. Versuche es erneut.",
         "in_use": "Diese Bildschirme verwenden dieses Board noch: {screens}.",
-        "unknown": "Tessera hat dieses Board nicht (mehr)."
+        "unknown": "Tessera hat dieses Board nicht (mehr).",
+        "not_listed": "Dieses Board steht nicht mehr in der Liste der Community-Boards.",
+        "blocked": "Dieses Board wurde gestoppt: {why}",
+        "waits": "Das neue Tessera lässt sich für dieses Board noch nicht bauen. {maker} kümmert sich darum und weiß Bescheid. Dein Bildschirm funktioniert weiter, und das Update erscheint hier, sobald das Board so weit ist.",
+        "together": "Dieses Tessera gehört zu Version {version} deines Boards. Aktualisiere das Board, dann kommt beides zusammen."
       }
     },
     "status": {
@@ -2360,7 +2365,6 @@
       "updating_hint": "Diese Kacheln sind von deinem letzten Besuch. Sie werden gerade aktualisiert.",
       "remove": "Seite entfernen",
       "edit_bar": "Kopfleiste bearbeiten",
-      "edit_pager": "Seitennavigation und Dock einstellen",
       "move_title": "Zieh diese Seite an eine andere Stelle in der Reihe, oder nimm ← und →",
       "move_aria": "Seite {page} verschieben",
       "cell": {
@@ -3759,7 +3763,7 @@
         }
       },
       "camera_controls": {
-        "title": "Steuerung",
+        "title": "Vollansicht",
         "panel": "Bedienfeld in der Vollansicht",
         "panel_hint": "Neben oder unter dem Bild, wenn die Kamera geöffnet wird: die Richtungen, der Zoom und der Privatsphäre-Modus. Die anderen Schalter stehen auf einer eigenen Seite.",
         "found": "Gefunden auf {device}: alles ist von selbst eingestellt. Schalte aus, was du nicht willst, oder wähle eine andere Entität.",
@@ -3927,14 +3931,15 @@
         "night_end": "Endet",
         "night_brightness": "Helligkeit nachts",
         "night_lit": "Bildschirm nachts an",
-        "auto_home": "Zurück zur Startseite",
+        "auto_home": "Automatisch zur Startseite",
         "auto_home_seconds": "Nach",
         "home_on_standby": "Auch im Standby",
         "swipe_pages": "Zwischen Seiten wischen",
         "page_buttons": "Seitentasten",
         "home_button": "Home-Taste zeigen",
         "rotation": "Drehung",
-        "loop_pages": "Seiten im Kreis"
+        "loop_pages": "Seiten im Kreis",
+        "dock_standing": "Dock immer sichtbar"
       },
       "actions": {
         "calibrate": {
@@ -4142,7 +4147,8 @@
         "display": "Helligkeit und Drehung",
         "standby": "Standby",
         "night": "Nacht",
-        "navigation": "Navigation"
+        "pages": "Von Seite zu Seite",
+        "home": "Zurück zur Startseite"
       }
     },
     "update": {
@@ -4723,6 +4729,10 @@
             "override": "Nötig, wenn du eigenes YAML nutzt (lokaler Override)",
             "slow": "Langsam: oft 5 bis 20 Minuten, bevor installiert wird"
           },
+          "extras": {
+            "hint": "Gleich beim Schnellstart dabei. Die Installation bleibt genauso schnell.",
+            "building": "GitHub erstellt diese Version noch. Sobald sie fertig ist, kannst du sie einschalten."
+          },
           "why": {
             "building": "GitHub erstellt den Schnellstart dieser Version noch. Das kann eine halbe Stunde dauern. Diese Seite merkt, wenn er fertig ist, oder du erstellst die Software jetzt selbst.",
             "missing": "Der Schnellstart ist gerade nicht verfügbar. Selbst erstellen geht immer.",
@@ -4764,11 +4774,7 @@
         "warning": "Füge nur ein Board von jemandem hinzu, dem du vertraust: Seine Software läuft auf einem Gerät in deinem Netzwerk.",
         "made_by": "Von {maker}, Version {version}. Tessera hat dieses Board nicht getestet.",
         "page": "Über dieses Board",
-        "works": "Funktioniert",
-        "does_not_work": "Funktioniert nicht",
-        "not_tested": "Noch nicht getestet",
         "forget": "Dieses Board vergessen",
-        "update": "Board auf Version {version} aktualisieren",
         "helper_title": "Dein Bildschirm ist nicht dabei?",
         "helper_text": "Mit dem Board-Helfer bringst du ihn zusammen mit einer KI wie Claude Code zum Laufen. Sie findet heraus, wie dein Board verdrahtet ist, und testet es mit dir über USB. Das Ergebnis nutzt du hier oder schickst es jemandem.",
         "helper_button": "Board-Helfer herunterladen"
@@ -5040,22 +5046,34 @@
       "is_home": "Startseite",
       "set_home": "Als Startseite festlegen",
       "drag_home": "Startseite. Auf eine andere Seite ziehen, um die Startseite zu ändern.",
-      "include_navigation": "In Seitenpunkten und Wischnavigation anzeigen",
+      "include_navigation": "In der Navigation zeigen",
       "migration_dropped": "{count} Kacheln konnten nicht übernommen werden: {names}. Das ursprüngliche Layout bleibt in screens.v1.backup.json erhalten.",
       "dismiss_migration": "Hinweis schließen",
       "start_fresh": "Für diesen Bildschirm neu beginnen",
       "start_fresh_confirm": "Mit einer leeren Seite auf diesem Bildschirm beginnen? Das ursprüngliche Layout bleibt in der Migrationssicherung erhalten. Andere Bildschirme bleiben unverändert.",
       "offline_notice": "Warten auf die erneute Verbindung des Bildschirms. Der Editor verwendet die zuletzt geprüften Funktionen.",
-      "include_navigation_hint": "Wenn ausgeschaltet, bleibt die Seite über direkte Links erreichbar. Zurück erscheint unten oder ersetzt das Haus, wenn die untere Leiste ausgeblendet ist.",
-      "dock_picture": "Bild der Seite",
+      "include_navigation_hint": "Aus: Beim Wischen wird diese Seite übersprungen, und sie fehlt in den Seitenpunkten und im Dock. Eine Kachel oder ein Link öffnet sie weiterhin, und Zurück führt wieder hinaus.",
       "in_dock": "Im Dock",
-      "in_dock_hint": "Das Dock öffnet sich mit einem Wisch vom unteren Rand nach oben und zeigt jede Seite zum Springen.",
-      "dock_mode_picture": "Bild",
-      "dock_mode_icon": "Symbol",
-      "dock_mode_hidden": "Ausgeblendet",
-      "dock_hint_picture": "Das Dock zeigt ein kleines Bild dieser Seite.",
-      "dock_hint_icon": "Das Dock zeigt dieses Symbol statt des Bildes der Seite.",
-      "dock_hint_hidden": "Die Seite bleibt beim Wischen und in den Seitenpunkten; nur das Dock lässt sie weg.",
+      "in_dock_hint": "Das Dock zeigt jede Seite mit Symbol und Namen, nur einen Fingertipp entfernt. Ein Wisch vom unteren Rand nach oben holt es hervor; auf einem größeren Display kann es auch immer dort stehen.",
+      "dock_automatic": "Automatisch",
+      "dock_shown": "Diese Seite im Dock zeigen",
+      "dock_shown_hint": "Aus: Nur das Dock lässt diese Seite weg. Beim Wischen und in den Seitenpunkten bleibt sie erreichbar. Das Dock selbst bleibt auf jeder Seite.",
+      "dock_name": "Name",
+      "dock_name_hint": "Der Titel der Seite. Er steht unter dem Symbol im Dock und in der oberen Leiste der Seite.",
+      "dock_change_icon": "Symbol ändern",
+      "dock_go_to": "Zu {page}",
+      "dock_needs_two": "Das Dock erscheint, sobald zwei Seiten darin sind.",
+      "dock_not_reached": "Diese Seite ist nicht in der Navigation, also auch nicht im Dock.",
+      "foot": {
+        "label": "Unten auf dem Display",
+        "buttons": "Seitentasten",
+        "dock": "Dock",
+        "none": "Nichts",
+        "hint_buttons": "Pfeile und Seitenpunkte.",
+        "hint_dock": "Jede Seite mit Symbol und Namen. Die Kacheln machen ihm Platz.",
+        "hint_none": "Die Kacheln bekommen den ganzen Platz.",
+        "hint_swipe": "Ein Wisch vom unteren Rand nach oben holt das Dock hervor."
+      },
       "wizard_home": "Home-Taste",
       "home_control": "Startseiten-Schaltfläche auf dieser Seite anzeigen",
       "order": "Seitenreihenfolge",
@@ -6458,6 +6476,64 @@
       "no_screen": "Gerade kann das kein Bildschirm. Er muss online sein und die neueste Firmware haben.",
       "tells": "Was es Home Assistant mitteilt",
       "tells_hint": "Um eine eigene Automatisierung zu starten: Füge dort einen Auslöser hinzu, wähle in seinem Menü Als YAML bearbeiten und füge dies ein."
+    },
+    "boards": {
+      "shelf": "Boards",
+      "own": {
+        "title": "Du kaufst einen Bildschirm? Fang mit einem von Tessera an",
+        "text": "Tessera kümmert sich selbst um diese Boards.",
+        "action": "Boards von Tessera ansehen"
+      },
+      "title": "Von der Community gemacht",
+      "lead": "Jemand hat Tessera darauf zum Laufen gebracht und kümmert sich um das Board und seine Updates. Tessera hat sie nicht getestet.",
+      "none": "Noch keine Boards aus der Community. Deins kann das erste sein.",
+      "failed": "Die Liste der Community-Boards lässt sich gerade nicht lesen. Boards, die du schon nutzt, funktionieren weiter.",
+      "waiting": "Wartet auf den Ersteller",
+      "kind": "Community-Board",
+      "version": "Version {version}, {date}",
+      "printed": "Auf dem Board steht: {model}. Prüfe, ob das bei deinem auch so ist, denn ähnliche Boards können anders verdrahtet sein.",
+      "set_up": "Bildschirm mit diesem Board einrichten",
+      "waits": "Das neueste Tessera lässt sich für dieses Board noch nicht bauen. {maker} weiß Bescheid.",
+      "what_works": "Was funktioniert",
+      "part": {
+        "works": "Funktioniert beim Ersteller",
+        "does_not_work": "Funktioniert nicht",
+        "not_tested": "Hat noch niemand ausprobiert"
+      },
+      "who": "Wer sich darum kümmert",
+      "keeps": "{maker} veröffentlicht die Updates",
+      "keeps_hint": "Stimmt etwas mit dem Board nicht? Sag es dem Ersteller auf der Seite des Boards.",
+      "builds": "Läuft mit Tessera {version}",
+      "builds_hint": "Wird mit jedem neuen Tessera erneut geprüft.",
+      "untested": "Tessera hat dieses Board nicht getestet. Seine Software läuft auf einem Gerät in deinem Netzwerk, also nutze nur ein Board von jemandem, dem du vertraust.",
+      "changes": "Was sich geändert hat",
+      "page": "Seite des Boards",
+      "report": "Problem melden",
+      "group": "Aus der Community · {n}",
+      "group_hint": "Von anderen gemacht. Tessera hat diese nicht getestet.",
+      "wrong": "Stimmt etwas nicht? {maker} kümmert sich um dieses Board und veröffentlicht die Updates.",
+      "held": "Dieser Bildschirm bleibt vorerst, wie er ist",
+      "ready": "Version {version} dieses Boards ist bereit",
+      "update_screen": "Diesen Bildschirm aktualisieren",
+      "pages_stay": "Deine Seiten bleiben, wie sie sind.",
+      "maker": {
+        "title": "Dein Bildschirm ist nicht dabei?",
+        "lead": "Bring ihn zusammen mit einer KI zum Laufen und teile ihn. Das Board bleibt deins: Du veröffentlichst die Updates über dein eigenes GitHub, und alle, die es nutzen, bekommen sie.",
+        "guide": "So funktioniert es",
+        "make": {
+          "title": "Zum Laufen bringen",
+          "text": "Mit dem Board-Helfer findet eine KI wie Claude Code heraus, wie dein Board verdrahtet ist, und testet es mit dir über USB."
+        },
+        "use": {
+          "title": "Zu Hause nutzen",
+          "text": "Füge dein Board mit einem Link oder einem Ordner hinzu. Was funktioniert, was nicht und was du nie ausprobiert hast, steht in seiner Datei."
+        },
+        "share": {
+          "title": "Mit allen teilen",
+          "text": "Der Helfer sagt der KI auch, wie dein Board in diese Liste kommt. Danach erscheint jede Version, die du veröffentlichst, hier von selbst. Sag der KI:",
+          "say": "Teile mein Board mit allen."
+        }
+      }
     }
   }
 }

@@ -184,7 +184,7 @@
       "ends": "Ends",
       "night_brightness": "Night brightness",
       "night_lit": "Screen on at night",
-      "back_to_page_1": "Back to Home",
+      "back_to_page_1": "Back to Home automatically",
       "after": "After",
       "also_on_standby": "Also on standby",
       "swipe_between_pages": "Swipe between pages",
@@ -214,7 +214,8 @@
       "do_not_disturb": "Do not disturb",
       "call_voice_switching": "Call voice switching",
       "echo_cancellation": "Echo cancellation",
-      "loop_pages": "Loop pages"
+      "loop_pages": "Loop pages",
+      "dock_standing": "Dock always visible"
     },
     "doorbell": {
       "sound_on": "Sound on",
@@ -1241,6 +1242,10 @@
         "no_folder": "There is no board in {folder}.",
         "zip": "This is not a zip with one board in it.",
         "slow": "Reading the board took too long. Try again.",
+        "not_listed": "This board is no longer in the list of community boards.",
+        "blocked": "This board was stopped: {why}",
+        "waits": "The new Tessera doesn't build for this board yet. {maker}, who looks after it, has been told. Your screen keeps working, and its update shows up here when the board is ready.",
+        "together": "This Tessera goes with version {version} of your board. Update the board, and both arrive together.",
         "in_use": "These screens still use this board: {screens}.",
         "unknown": "Tessera does not have this board (any more)."
       }
@@ -2360,7 +2365,6 @@
       "updating_hint": "These tiles are from your last visit. They are being updated.",
       "remove": "Remove page",
       "edit_bar": "Edit top bar",
-      "edit_pager": "Page bar and Dock settings",
       "move_title": "Drag this page to another place in the row, or use ← and →",
       "move_aria": "Move page {page}",
       "cell": {
@@ -2779,7 +2783,7 @@
         "prompt_copy": "Copy this request"
       },
       "camera_controls": {
-        "title": "Controls",
+        "title": "Full view",
         "panel": "Panel in the full view",
         "panel_hint": "Beside or under the picture when the camera is opened: the directions, the zoom and the privacy mode. The other switches are on a page of their own.",
         "found": "Found on {device}: everything is set by itself. Turn off what you do not want, or choose another entity.",
@@ -3430,14 +3434,15 @@
         "night_end": "Ends",
         "night_brightness": "Night brightness",
         "night_lit": "Screen on at night",
-        "auto_home": "Back to Home",
+        "auto_home": "Back to Home automatically",
         "auto_home_seconds": "After",
         "home_on_standby": "Also on standby",
         "swipe_pages": "Swipe between pages",
         "page_buttons": "Page buttons",
         "home_button": "Show home button",
         "rotation": "Rotation",
-        "loop_pages": "Loop pages"
+        "loop_pages": "Loop pages",
+        "dock_standing": "Dock always visible"
       },
       "actions": {
         "calibrate": {
@@ -3645,7 +3650,8 @@
         "display": "Brightness and rotation",
         "standby": "Standby",
         "night": "Night",
-        "navigation": "Navigation"
+        "pages": "From page to page",
+        "home": "Back to Home"
       }
     },
     "update": {
@@ -4226,6 +4232,10 @@
             "override": "Needed if you use your own YAML (local override)",
             "slow": "Slow: often 5 to 20 minutes before it can install"
           },
+          "extras": {
+            "hint": "With the quick start right away. Installing stays just as fast.",
+            "building": "GitHub is still making this one. You can turn it on as soon as it is ready."
+          },
           "why": {
             "building": "GitHub is still making the quick start of this version. That can take half an hour. This page sees it when it is ready, or you can build it yourself now.",
             "missing": "The quick start is not available right now. You can always build it yourself.",
@@ -4267,11 +4277,7 @@
         "warning": "Only add a board from someone you trust: its software runs on a device in your network.",
         "made_by": "Made by {maker}, version {version}. Tessera has not tested this board.",
         "page": "About this board",
-        "works": "Works",
-        "does_not_work": "Doesn't work",
-        "not_tested": "Not tested yet",
         "forget": "Forget this board",
-        "update": "Update the board to version {version}",
         "helper_title": "Your screen isn't in the list?",
         "helper_text": "The board helper lets you make it work together with an AI such as Claude Code. It finds out how your board is wired and tests it with you over USB. You can use the result here or send it to someone.",
         "helper_button": "Download the board helper"
@@ -4543,22 +4549,34 @@
       "is_home": "Home page",
       "set_home": "Set as Home",
       "drag_home": "Home page. Drag to another page to move Home.",
-      "include_navigation": "Show in page dots and swipe navigation",
+      "include_navigation": "Show in navigation",
       "migration_dropped": "{count} tiles could not be carried over: {names}. The original layout is preserved in screens.v1.backup.json.",
       "dismiss_migration": "Dismiss this note",
       "start_fresh": "Start fresh for this screen",
       "start_fresh_confirm": "Start with one empty page on this screen? The original layout remains in the migration backup. Other screens are unchanged.",
       "offline_notice": "Waiting for the screen to reconnect. Editing uses its last verified capabilities.",
-      "include_navigation_hint": "When off, direct links still open this page. Back appears in the bottom bar, or replaces Home when that bar is hidden.",
-      "dock_picture": "Picture of the page",
+      "include_navigation_hint": "Off, swiping passes this page by and it is not in the page dots or the Dock. A tile or a link still opens it, and Back then takes you out of it.",
       "in_dock": "In the Dock",
-      "in_dock_hint": "The Dock opens with a swipe up from the bottom edge and shows every page to jump to.",
-      "dock_mode_picture": "Picture",
-      "dock_mode_icon": "Icon",
-      "dock_mode_hidden": "Hidden",
-      "dock_hint_picture": "The Dock shows a small picture of this page.",
-      "dock_hint_icon": "The Dock shows this icon for the page instead of its picture.",
-      "dock_hint_hidden": "The page stays in swipes and page dots; only the Dock leaves it out.",
+      "in_dock_hint": "The Dock shows every page with its icon and its name, one tap away. A swipe up from the bottom edge brings it up; a larger screen can also keep it there.",
+      "dock_automatic": "Automatic",
+      "dock_shown": "Show this page in the Dock",
+      "dock_shown_hint": "Off, only the Dock leaves this page out: swiping and the page dots still reach it. The Dock itself stays on every page.",
+      "dock_name": "Name",
+      "dock_name_hint": "The title of the page. It stands under the icon in the Dock and in the top bar of the page.",
+      "dock_change_icon": "Change the icon",
+      "dock_go_to": "Go to {page}",
+      "dock_needs_two": "The Dock appears once two pages are in it.",
+      "dock_not_reached": "This page is not in the navigation, so it is not in the Dock either.",
+      "foot": {
+        "label": "At the bottom of the screen",
+        "buttons": "Page buttons",
+        "dock": "Dock",
+        "none": "Nothing",
+        "hint_buttons": "Arrows and page dots.",
+        "hint_dock": "Every page with its icon and its name. The tiles make room for it.",
+        "hint_none": "The tiles take all the room.",
+        "hint_swipe": "A swipe up from the bottom edge brings up the Dock."
+      },
       "wizard_home": "Home key",
       "home_control": "Show a Home control on this page",
       "order": "Page order",
@@ -6458,6 +6476,64 @@
       "no_screen": "No screen can do this now. It has to be online, with its newest firmware.",
       "tells": "What it tells Home Assistant",
       "tells_hint": "To start an automation of your own: add a trigger there, choose Edit in YAML in its menu and paste this."
+    },
+    "boards": {
+      "shelf": "Boards",
+      "own": {
+        "title": "Buying a screen? Start with one of Tessera's own",
+        "text": "Tessera makes and looks after these itself.",
+        "action": "See Tessera's boards"
+      },
+      "title": "Made by the community",
+      "lead": "Someone got Tessera running on these, and looks after the board and its updates. Tessera has not tested them.",
+      "none": "No boards from the community yet. Yours can be the first.",
+      "failed": "The list of community boards can't be read right now. Boards you already use keep working.",
+      "waiting": "Waiting for its maker",
+      "kind": "Community board",
+      "version": "Version {version}, {date}",
+      "printed": "Printed on the board: {model}. Check that yours says the same, because boards that look alike can be wired differently.",
+      "set_up": "Set up a screen with this board",
+      "waits": "The newest Tessera doesn't build for this board yet. {maker} has been told.",
+      "what_works": "What works",
+      "part": {
+        "works": "Works for its maker",
+        "does_not_work": "Doesn't work",
+        "not_tested": "Nobody has tried it yet"
+      },
+      "who": "Who looks after it",
+      "keeps": "{maker} publishes its updates",
+      "keeps_hint": "Something wrong with the board? Tell its maker, on the board's own page.",
+      "builds": "Builds with Tessera {version}",
+      "builds_hint": "Tried again with every new Tessera.",
+      "untested": "Tessera has not tested this board. Its software runs on a device in your network, so only use a board from a maker you trust.",
+      "changes": "What changed",
+      "page": "The board's page",
+      "report": "Report a problem",
+      "group": "From the community · {n}",
+      "group_hint": "Made by other people. Tessera has not tested these.",
+      "wrong": "Something wrong? {maker} looks after this board and publishes its updates.",
+      "held": "This screen stays as it is for now",
+      "ready": "Version {version} of this board is ready",
+      "update_screen": "Update this screen",
+      "pages_stay": "Your pages stay as they are.",
+      "maker": {
+        "title": "Your screen isn't here?",
+        "lead": "Make it work together with an AI, and share it. The board stays yours: you publish its updates from your own GitHub, and everyone who uses it gets them.",
+        "guide": "How it works",
+        "make": {
+          "title": "Make it work",
+          "text": "The board helper lets an AI such as Claude Code find out how your board is wired, and tests it with you over USB."
+        },
+        "use": {
+          "title": "Use it at home",
+          "text": "Add your board with a link or a folder. What works, what doesn't and what you never tried goes into its file."
+        },
+        "share": {
+          "title": "Share it with everyone",
+          "text": "The helper also tells the AI how to put your board in this list. After that, every version you publish shows up here by itself. Say to the AI:",
+          "say": "Share my board with everyone."
+        }
+      }
     }
   }
 }

@@ -40,14 +40,14 @@ class StorePolicy(unittest.TestCase):
 
     def test_manager_provenance_is_independent_and_fixed(self):
         policy = importlib.import_module('store_policy')
-        self.assertEqual(policy.MANAGER_VERSION, '0.4.132')
-        self.assertEqual(policy.MANAGER_COMMIT, 'c5c577c5ce6d692f9853019dac07d1d4027c1f60')
-        self.assertEqual(policy.STORE_VERSION, '0.4.132.1')
+        self.assertEqual(policy.MANAGER_VERSION, '0.4.140')
+        self.assertEqual(policy.MANAGER_COMMIT, '2408744171451e6cf2cbe0fdc2e9538f4c84bfba')
+        self.assertEqual(policy.STORE_VERSION, '0.4.140.1')
         # Approved immutable firmware source policy (reviewed 20261225).
         self.assertEqual(policy.FIRMWARE_POLICY, {
             'repository': 'https://github.com/LuLiPang/homeassistant_espscreen',
-            'ref': 'screens-v0.4.129.1',
-            'commit': '5303a9343f80c8b9daba3c0afd0d4d0504973819',
+            'ref': 'screens-v0.4.135.1',
+            'commit': 'b35aebcf3e53b69bc5fcd563308c1d52f0fca441',
         })
         self.assertEqual(policy.require_firmware_policy(), policy.FIRMWARE_POLICY)
         with patch.dict(os.environ, {'SCREEN_CHANNEL': 'dev', 'GITHUB_REF': 'main'}):
@@ -65,8 +65,8 @@ class StorePolicy(unittest.TestCase):
             self.assertTrue((Path(tmp)/'profiles'/'hall.local.yaml').is_file())
             written = (Path(tmp)/'profiles'/'hall.yaml').read_text()
             self.assertIn('url: https://github.com/LuLiPang/homeassistant_espscreen', written)
-            self.assertIn('ref: screens-v0.4.129.1', written)
-            self.assertIn('GITHUB_REF: "screens-v0.4.129.1"', written)
+            self.assertIn('ref: screens-v0.4.135.1', written)
+            self.assertIn('GITHUB_REF: "screens-v0.4.135.1"', written)
             self.assertIn('GITHUB_URL: "https://github.com/LuLiPang/homeassistant_espscreen"', written)
             self.assertIn('GITHUB_RAW: "https://raw.githubusercontent.com/LuLiPang/homeassistant_espscreen"', written)
             self.assertNotIn('ref: None', written)
@@ -81,7 +81,7 @@ class StorePolicy(unittest.TestCase):
             self.assertTrue((Path(tmp)/'profiles'/'hall.bridge.yaml').is_file())
             bridge = (Path(tmp)/'profiles'/'hall.bridge.yaml').read_text()
             self.assertIn('url: https://github.com/LuLiPang/homeassistant_espscreen', bridge)
-            self.assertIn('ref: screens-v0.4.129.1', bridge)
+            self.assertIn('ref: screens-v0.4.135.1', bridge)
             self.assertIn('GITHUB_URL: \"https://github.com/LuLiPang/homeassistant_espscreen\"', bridge)
             self.assertNotIn('ref: None', bridge)
 
@@ -120,7 +120,7 @@ class StorePolicy(unittest.TestCase):
         self.assertEqual(list((ROOT/'.github/workflows').glob('*.yml')), [])
         self.assertEqual(list((ROOT/'.github/workflows').glob('*.yaml')), [])
         # Exact original bytes independently checked against predecessor in evidence.
-        self.assertEqual(len(list((ROOT/'.github/workflows-disabled').glob('*.yml'))), 5)
+        self.assertEqual(len(list((ROOT/'.github/workflows-disabled').glob('*.yml'))), 6)
 
 class ExplicitExistingProfile(unittest.IsolatedAsyncioTestCase):
     async def test_explicit_build_keeps_ref_and_github_ref_bytes(self):

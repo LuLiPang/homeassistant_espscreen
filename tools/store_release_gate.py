@@ -13,12 +13,12 @@ import subprocess
 # 0.4.124-era private base 628f8a4 is recorded as provenance private_base and stays the byte
 # source for the fork's Traditional-Chinese fonts. PREDECESSOR is the official 0.4.124 release
 # whose workflow bytes are retained (the former eb12fe7 import commit is unreachable).
-BASE = '81ed69940271d77ef3b00828759a8cfcd8e36a7f'
-OFFICIAL = '81ed69940271d77ef3b00828759a8cfcd8e36a7f'
-FORK = 'ebd7d6811b84a35a67e3930a4737964e95cd4e5d'
+BASE = '2408744171451e6cf2cbe0fdc2e9538f4c84bfba'
+OFFICIAL = '2408744171451e6cf2cbe0fdc2e9538f4c84bfba'
+FORK = 'a5761c726815b67f754b4b4fa7842c96c99b53d6'
 PREDECESSOR = 'f4f30b3d0f4e85e82401521c24e67c83370490bd'
 FORK_TC_BASE = '628f8a4137c3e0d019b2f8a54604755fbb3a6ffd'
-VERSION = '0.4.138.1'
+VERSION = '0.4.140.1'
 URL = 'https://github.com/LuLiPang/homeassistant_espscreen'
 IMAGE = 'ghcr.io/lulipang/tessera-screen-manager-zh-hant'
 ALLOWED = {'repository.yaml', 'screen_manager/config.yaml', 'screen_manager/Dockerfile',
@@ -70,12 +70,12 @@ REVIEWED_LOCALE_REPAIRS = {'screen_manager/translations/zh-Hant.json',
 # rebuilt by tools/make_han_faces.py under the CJK glyph-chain repair (owner-approved
 # 20261224) with the expanded letter table that upstream 0.4.127's new zh-Hant
 # translations need, so their rebuilt bytes are pinned by sha256 instead.
-FORK_TC_FONT_SHA256 = {'fonts/NotoSansTC-han-400.ttf': '6024ba3f4d764153950a8c0fc6fc94a74d356404dc4043045fec49bde4ee3b43',
-                       'fonts/NotoSansTC-han-500.ttf': 'e04265413c87749e67112cc1c27b51e8858a6780b385d97655e6dd56c995748c',
-                       'fonts/NotoSansTC-han-700.ttf': '378eefc2b9ee2ce5c0975dad27ba29f206b5b01b3d1666ad201d59fe2bf489af',
-                       'screen_manager/app/fonts/NotoSansTC-han-400.ttf': '6024ba3f4d764153950a8c0fc6fc94a74d356404dc4043045fec49bde4ee3b43',
-                       'screen_manager/app/fonts/NotoSansTC-han-500.ttf': 'e04265413c87749e67112cc1c27b51e8858a6780b385d97655e6dd56c995748c',
-                       'screen_manager/app/fonts/NotoSansTC-han-700.ttf': '378eefc2b9ee2ce5c0975dad27ba29f206b5b01b3d1666ad201d59fe2bf489af'}
+FORK_TC_FONT_SHA256 = {'fonts/NotoSansTC-han-400.ttf': '29166d791da19c430e0985bffefdfd9b340677b0394df721bf58747357d363ef',
+                       'fonts/NotoSansTC-han-500.ttf': '13270f1562be63787a7faa3b0d070d1cfd8810e970a26b44bea4c0f3aa88c235',
+                       'fonts/NotoSansTC-han-700.ttf': 'a01f40506d2894b69f15b867ba90f9d232ae6d5472a2e40ee4908c1be0891938',
+                       'screen_manager/app/fonts/NotoSansTC-han-400.ttf': '29166d791da19c430e0985bffefdfd9b340677b0394df721bf58747357d363ef',
+                       'screen_manager/app/fonts/NotoSansTC-han-500.ttf': '13270f1562be63787a7faa3b0d070d1cfd8810e970a26b44bea4c0f3aa88c235',
+                       'screen_manager/app/fonts/NotoSansTC-han-700.ttf': 'a01f40506d2894b69f15b867ba90f9d232ae6d5472a2e40ee4908c1be0891938'}
 FORK_TC_FONTS = {'fonts/NotoSansTC-OFL.txt', 'fonts/NotoSansTC-han-400.ttf',
                  'fonts/NotoSansTC-han-500.ttf', 'fonts/NotoSansTC-han-700.ttf',
                  'screen_manager/app/fonts/NotoSansTC-han-400.ttf',
@@ -143,7 +143,7 @@ def check_distribution(root):
                  if isinstance(node, ast.Assign) and len(node.targets) == 1
                  and isinstance(node.targets[0], ast.Name)}
     require(constants.get('STORE_VERSION') == VERSION, 'Store/display policy version')
-    require(constants.get('MANAGER_VERSION') == '0.4.138'
+    require(constants.get('MANAGER_VERSION') == '0.4.140'
             and constants.get('MANAGER_COMMIT') == OFFICIAL, 'Manager provenance policy')
     require(constants.get('FIRMWARE_POLICY') == {
         'repository': 'https://github.com/LuLiPang/homeassistant_espscreen',
@@ -174,19 +174,19 @@ def check(root, expected):
     changed = {x for x in git(root, 'diff', '--name-only', BASE, head).decode().splitlines()
                if not x.startswith(BUILD_OUTPUTS)}
     require(changed <= ALLOWED, 'unapproved base delta: '+str(sorted(changed-ALLOWED)))
-    require(git(root, 'rev-parse', 'refs/private/official-04138').decode().strip() == OFFICIAL, 'official provenance ref')
-    require(git(root, 'rev-parse', 'refs/private/fork-main-04138').decode().strip() == FORK, 'fork provenance ref')
+    require(git(root, 'rev-parse', 'refs/private/official-04140').decode().strip() == OFFICIAL, 'official provenance ref')
+    require(git(root, 'rev-parse', 'refs/private/fork-main-04140').decode().strip() == FORK, 'fork provenance ref')
     # FORK ancestry over OFFICIAL is not asserted: fork main and upstream main
     # are divergent lines in this shallow clone; FORK provenance is enforced by
-    # the refs/private/fork-main-04138 identity and provenance JSON checks instead.
+    # the refs/private/fork-main-04140 identity and provenance JSON checks instead.
     official = git(root, 'show', OFFICIAL+':screen_manager/config.yaml').decode()
-    require('version: "0.4.138"' in official, 'official manifest version')
-    require(git(root, 'rev-parse', 'refs/tags/screens-v0.4.138').decode().strip() == OFFICIAL, 'official tag identity')
+    require('version: "0.4.140"' in official, 'official manifest version')
+    require(git(root, 'rev-parse', 'refs/tags/screens-v0.4.140').decode().strip() == OFFICIAL, 'official tag identity')
     provenance = json.loads((root/'release/private-store-provenance.json').read_text())
     require(provenance['base'] == BASE and provenance['official_commit'] == OFFICIAL
             and provenance['fork_default_commit'] == FORK and provenance['publication_allowed'] is False
-            and provenance['official_tag'] == 'screens-v0.4.138'
-            and provenance['official_version'] == '0.4.138'
+            and provenance['official_tag'] == 'screens-v0.4.140'
+            and provenance['official_version'] == '0.4.140'
             and provenance['source_predecessor'] == PREDECESSOR
             and provenance['firmware_policy'] is None
             and provenance['automatic_firmware_held'] is True,

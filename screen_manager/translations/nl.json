@@ -184,11 +184,11 @@
       "ends": "Eindigt",
       "night_brightness": "Helderheid nacht",
       "night_lit": "Scherm aan 's nachts",
-      "back_to_page_1": "Terug naar Thuis",
+      "back_to_page_1": "Automatisch terug naar Thuis",
       "after": "Na",
       "also_on_standby": "Ook bij stand-by",
       "swipe_between_pages": "Vegen tussen pagina's",
-      "page_buttons": "Paginaknoppen",
+      "page_buttons": "Paginering",
       "home_button": "Thuisknop tonen",
       "rotation": "Rotatie",
       "address": "Adres",
@@ -214,7 +214,8 @@
       "do_not_disturb": "Niet storen",
       "call_voice_switching": "Stemschakeling",
       "echo_cancellation": "Echo-onderdrukking",
-      "loop_pages": "Pagina's rondlopen"
+      "loop_pages": "Pagina's rondlopen",
+      "dock_standing": "Dock altijd zichtbaar"
     },
     "doorbell": {
       "sound_on": "Geluid aan",
@@ -1242,7 +1243,11 @@
         "zip": "Dit is geen zip met één bord erin.",
         "slow": "Het lezen van het bord duurde te lang. Probeer het opnieuw.",
         "in_use": "Deze schermen gebruiken dit bord nog: {screens}.",
-        "unknown": "Tessera heeft dit bord niet (meer)."
+        "unknown": "Tessera heeft dit bord niet (meer).",
+        "not_listed": "Dit bord staat niet meer in de lijst met communityborden.",
+        "blocked": "Dit bord is stopgezet: {why}",
+        "waits": "De nieuwe Tessera werkt nog niet met dit bord. {maker}, die het bijhoudt, weet ervan. Je scherm blijft werken, en de update verschijnt hier zodra het bord klaar is.",
+        "together": "Deze Tessera hoort bij versie {version} van je bord. Werk het bord bij, dan komen ze samen."
       }
     },
     "status": {
@@ -2360,7 +2365,6 @@
       "updating_hint": "Deze tegels zijn van je vorige bezoek. Ze worden nu bijgewerkt.",
       "remove": "Pagina weghalen",
       "edit_bar": "Bovenbalk aanpassen",
-      "edit_pager": "Paginabalk en Dock instellen",
       "move_title": "Sleep deze pagina naar een andere plek in de rij, of gebruik ← en →",
       "move_aria": "Pagina {page} verplaatsen",
       "cell": {
@@ -2779,7 +2783,7 @@
         "prompt_copy": "Deze opdracht kopiëren"
       },
       "camera_controls": {
-        "title": "Bediening",
+        "title": "Volledig beeld",
         "panel": "Paneel in het volledige beeld",
         "panel_hint": "Naast of onder het beeld als de camera opent: de richtingen, de zoom en de privacymodus. De andere schakelaars staan op een eigen pagina.",
         "found": "Gevonden op {device}: alles staat vanzelf goed. Zet uit wat je niet wilt, of kies een andere entiteit.",
@@ -3430,14 +3434,15 @@
         "night_end": "Eindigt",
         "night_brightness": "Helderheid nacht",
         "night_lit": "Scherm aan 's nachts",
-        "auto_home": "Terug naar Thuis",
+        "auto_home": "Automatisch terug naar Thuis",
         "auto_home_seconds": "Na",
         "home_on_standby": "Ook bij stand-by",
         "swipe_pages": "Vegen tussen pagina's",
-        "page_buttons": "Paginaknoppen",
+        "page_buttons": "Paginering",
         "home_button": "Thuisknop tonen",
         "rotation": "Rotatie",
-        "loop_pages": "Pagina's rondlopen"
+        "loop_pages": "Pagina's rondlopen",
+        "dock_standing": "Dock altijd zichtbaar"
       },
       "actions": {
         "calibrate": {
@@ -3645,7 +3650,8 @@
         "display": "Helderheid en rotatie",
         "standby": "Stand-by",
         "night": "Nacht",
-        "navigation": "Navigatie"
+        "pages": "Van pagina naar pagina",
+        "home": "Terug naar Thuis"
       }
     },
     "update": {
@@ -4226,6 +4232,10 @@
             "override": "Nodig als je eigen YAML gebruikt (lokale override)",
             "slow": "Langzaam: vaak 5 tot 20 minuten voordat hij kan installeren"
           },
+          "extras": {
+            "hint": "Meteen bij de snelle start. Installeren blijft net zo snel.",
+            "building": "GitHub maakt deze versie nog. Zodra hij klaar is, kun je hem aanzetten."
+          },
           "why": {
             "building": "GitHub maakt de snelle start van deze versie nog. Dat kan een half uur duren. Deze pagina ziet het zodra hij klaar is, of bouw hem nu zelf.",
             "missing": "De snelle start is nu niet beschikbaar. Zelf bouwen kan altijd.",
@@ -4267,11 +4277,7 @@
         "warning": "Voeg alleen een bord toe van iemand die je vertrouwt: de software draait op een apparaat in je netwerk.",
         "made_by": "Gemaakt door {maker}, versie {version}. Tessera heeft dit bord niet getest.",
         "page": "Over dit bord",
-        "works": "Werkt",
-        "does_not_work": "Werkt niet",
-        "not_tested": "Nog niet getest",
         "forget": "Vergeet dit bord",
-        "update": "Werk het bord bij naar versie {version}",
         "helper_title": "Staat je scherm er niet bij?",
         "helper_text": "Met de bordhulp maak je het zelf werkend, samen met een AI zoals Claude Code. Die zoekt uit hoe je bord in elkaar zit en test het met je via USB. Het resultaat gebruik je hier of stuur je naar iemand.",
         "helper_button": "Download de bordhulp"
@@ -4543,22 +4549,34 @@
       "is_home": "Thuispagina",
       "set_home": "Instellen als thuis",
       "drag_home": "Thuispagina. Sleep naar een andere pagina om Thuis te verplaatsen.",
-      "include_navigation": "Toon in paginabolletjes en veegnavigatie",
+      "include_navigation": "Toon in de navigatie",
       "migration_dropped": "{count} tegels konden niet worden overgenomen: {names}. De oorspronkelijke indeling blijft bewaard in screens.v1.backup.json.",
       "dismiss_migration": "Melding sluiten",
       "start_fresh": "Opnieuw beginnen voor dit scherm",
       "start_fresh_confirm": "Beginnen met één lege pagina op dit scherm? De oorspronkelijke indeling blijft in de migratieback-up bewaard. Andere schermen blijven ongewijzigd.",
       "offline_notice": "Wachten tot het scherm weer verbonden is. De editor gebruikt de laatst gecontroleerde mogelijkheden.",
-      "include_navigation_hint": "Als dit uit staat, blijft de pagina bereikbaar via directe links. Terug verschijnt in de onderbalk, of vervangt Thuis als die balk verborgen is.",
-      "dock_picture": "Afbeelding van de pagina",
+      "include_navigation_hint": "Uit: met vegen sla je deze pagina over en hij staat niet in de paginabolletjes of het Dock. Een tegel of link opent hem nog steeds, en met Terug ga je er weer uit.",
       "in_dock": "In het Dock",
-      "in_dock_hint": "Het Dock opent met een veeg omhoog vanaf de onderrand en toont elke pagina om naartoe te springen.",
-      "dock_mode_picture": "Afbeelding",
-      "dock_mode_icon": "Icoon",
-      "dock_mode_hidden": "Verborgen",
-      "dock_hint_picture": "Het Dock toont een kleine afbeelding van deze pagina.",
-      "dock_hint_icon": "Het Dock toont dit icoon voor de pagina in plaats van de afbeelding.",
-      "dock_hint_hidden": "De pagina blijft in vegen en paginabolletjes; alleen het Dock laat hem weg.",
+      "in_dock_hint": "Het Dock toont elke pagina met zijn icoon en naam, één tik ver. Een veeg omhoog vanaf de onderrand haalt het tevoorschijn; op een groter scherm kan het er ook altijd staan.",
+      "dock_automatic": "Automatisch",
+      "dock_shown": "Toon deze pagina in het Dock",
+      "dock_shown_hint": "Uit: alleen het Dock laat deze pagina weg. Met vegen en in de paginabolletjes blijft hij bereikbaar. Het Dock zelf blijft op elke pagina staan.",
+      "dock_name": "Naam",
+      "dock_name_hint": "De titel van de pagina. Hij staat onder het icoon in het Dock en in de bovenbalk van de pagina.",
+      "dock_change_icon": "Icoon wijzigen",
+      "dock_go_to": "Ga naar {page}",
+      "dock_needs_two": "Het Dock verschijnt zodra er twee pagina's in staan.",
+      "dock_not_reached": "Deze pagina staat niet in de navigatie, dus ook niet in het Dock.",
+      "foot": {
+        "label": "Onderaan het scherm",
+        "buttons": "Paginering",
+        "dock": "Dock",
+        "none": "Niets",
+        "hint_buttons": "Pijltjes en paginabolletjes.",
+        "hint_dock": "Elke pagina met zijn icoon en naam. De tegels maken er ruimte voor.",
+        "hint_none": "De tegels krijgen alle ruimte.",
+        "hint_swipe": "Een veeg omhoog vanaf de onderrand haalt het Dock tevoorschijn."
+      },
       "wizard_home": "Thuisknop",
       "home_control": "Toon een thuisknop op deze pagina",
       "order": "Paginavolgorde",
@@ -5868,7 +5886,7 @@
       "console": "Console",
       "widgets": "Sidebar",
       "light": "Lichte console",
-      "bar_settings": "Topbar-instellingen",
+      "bar_settings": "Bovenbalkinstellingen",
       "pager_settings": "Dock en paginering",
       "page_settings": "Pagina-instellingen",
       "add": "Toevoegen",
@@ -6458,6 +6476,64 @@
       "no_screen": "Geen scherm kan dit nu. Het moet online zijn, met de nieuwste firmware.",
       "tells": "Wat het Home Assistant vertelt",
       "tells_hint": "Om een eigen automatisering te starten: voeg daar een trigger toe, kies Bewerken in YAML in het menu en plak dit."
+    },
+    "boards": {
+      "shelf": "Borden",
+      "own": {
+        "title": "Een scherm kopen? Begin met een van Tessera zelf",
+        "text": "Tessera maakt ze zelf werkend en houdt ze bij.",
+        "action": "Bekijk de borden van Tessera"
+      },
+      "title": "Gemaakt door de community",
+      "lead": "Iemand heeft Tessera hierop aan de praat gekregen en houdt het bord en de updates bij. Tessera heeft ze niet getest.",
+      "none": "Nog geen borden van de community. Die van jou kan de eerste zijn.",
+      "failed": "De lijst met communityborden is nu niet te lezen. Borden die je al gebruikt, blijven werken.",
+      "waiting": "Wacht op de maker",
+      "kind": "Communitybord",
+      "version": "Versie {version}, {date}",
+      "printed": "Op het bord staat: {model}. Kijk of dat bij jou ook zo is, want borden die op elkaar lijken kunnen anders bedraad zijn.",
+      "set_up": "Een scherm met dit bord instellen",
+      "waits": "De nieuwste Tessera werkt nog niet met dit bord. {maker} weet ervan.",
+      "what_works": "Wat werkt",
+      "part": {
+        "works": "Werkt bij de maker",
+        "does_not_work": "Werkt niet",
+        "not_tested": "Nog door niemand geprobeerd"
+      },
+      "who": "Wie het bijhoudt",
+      "keeps": "{maker} publiceert de updates",
+      "keeps_hint": "Klopt er iets niet aan het bord? Vertel het de maker, op de eigen pagina van het bord.",
+      "builds": "Werkt met Tessera {version}",
+      "builds_hint": "Wordt met elke nieuwe Tessera opnieuw geprobeerd.",
+      "untested": "Tessera heeft dit bord niet getest. De software draait op een apparaat in je netwerk, dus gebruik alleen een bord van een maker die je vertrouwt.",
+      "changes": "Wat er veranderd is",
+      "page": "De pagina van het bord",
+      "report": "Een probleem melden",
+      "group": "Van de community · {n}",
+      "group_hint": "Gemaakt door andere mensen. Tessera heeft deze niet getest.",
+      "wrong": "Klopt er iets niet? {maker} houdt dit bord bij en publiceert de updates.",
+      "held": "Dit scherm blijft voorlopig zoals het is",
+      "ready": "Versie {version} van dit bord staat klaar",
+      "update_screen": "Dit scherm bijwerken",
+      "pages_stay": "Je pagina's blijven zoals ze zijn.",
+      "maker": {
+        "title": "Staat jouw scherm er niet bij?",
+        "lead": "Maak het samen met een AI werkend en deel het. Het bord blijft van jou: je publiceert de updates vanaf je eigen GitHub, en iedereen die het gebruikt krijgt ze.",
+        "guide": "Hoe het werkt",
+        "make": {
+          "title": "Maak het werkend",
+          "text": "Met de bordhulp zoekt een AI zoals Claude Code uit hoe je bord bedraad is, en test het samen met jou via USB."
+        },
+        "use": {
+          "title": "Gebruik het thuis",
+          "text": "Voeg je bord toe met een link of een map. Wat werkt, wat niet en wat je nooit geprobeerd hebt, staat in het bestand."
+        },
+        "share": {
+          "title": "Deel het met iedereen",
+          "text": "De hulp vertelt de AI ook hoe je bord in deze lijst komt. Daarna verschijnt elke versie die je publiceert hier vanzelf. Zeg tegen de AI:",
+          "say": "Deel mijn bord met iedereen."
+        }
+      }
     }
   }
 }

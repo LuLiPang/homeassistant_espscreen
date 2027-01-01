@@ -21,7 +21,7 @@ it("renders the page gear menu and accessible labels in Traditional Chinese", as
     expect(gear.attributes("aria-label")).toBe("設定第 1 頁");
     await gear.trigger("click");
     await nextTick();
-    for (const [selector, label] of [[".gear-console", "控制台"], [".gear-bar", "頂端列設定"], [".gear-pager", "底部列與頁面"], [".gear-page", "頁面設定"]]) {
+    for (const [selector, label] of [[".gear-console", "控制台"], [".gear-bar", "頂端列設定"], [".gear-pager", "頁面列"], [".gear-page", "頁面設定"]]) {
       expect(document.querySelector(`${selector} .ui-menu-text`)?.textContent?.trim(), selector).toBe(label);
     }
     expect(t("editor.link.times", 3)).toBe("3 次");

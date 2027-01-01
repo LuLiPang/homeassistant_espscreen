@@ -108,8 +108,9 @@ Use the GitHub version for updates; a local test add-on is a separate app.
      of its page. The grid and the way it hangs can be changed later in the editor, beside the pages, without a new
      build.
    - **How do you want to install it?** Only for the recommended boards. The **quick start** puts on software that GitHub
-     made ahead, and is chosen when it is there: nothing is built, so it installs very fast. **Build it yourself** makes
-     the software for this screen first, often 5 to 20 minutes; you need it to start with plugins or with a local
+     made ahead, and is chosen when it is there: nothing is built, so it installs very fast. On some screens a switch under it puts more
+     plugins on right away, such as the voice assistant and the tap sound on a Guition 10.1. **Build it yourself** makes
+     the software for this screen first, often 5 to 20 minutes; you need it to start with other plugins or with a local
      override. When the quick start is not there, the page says why ([PREBUILT.md](PREBUILT.md)).
    - **This screen can do more.** Not with the quick start, which has its own. Only for a board with hardware a plugin makes work, such as a camera (see
      [PLUGINS.md](PLUGINS.md)): each plugin with a switch, on to begin with.
@@ -627,7 +628,7 @@ device in Home Assistant ([SETTINGS.md](SETTINGS.md)).
 | Starts / Ends | Night hours, hour and minute, can span midnight | 22:00–07:00 |
 | Night brightness | 0–100%, capped at normal brightness | 10% |
 | Clock | 24 or 12 hour, the same on every screen: Settings → Language & region in Tessera (firmware 0.2.76+); the Simple dial shows AM or PM beside the time (firmware 0.3.6+); the Flip clock on a card as wide as the page and the bedside clock put it under the time (firmware 0.17.0+) | Follows the language |
-| Back to Home | Closes an open card and goes back to the Home page after 30 seconds to 60 minutes without a touch, firmware 0.2.44+ | On, 2 minutes |
+| Back to Home automatically | Closes an open card and goes back to the Home page after 30 seconds to 60 minutes without a touch, firmware 0.2.44+ | On, 2 minutes |
 | Also on standby | Standby goes back to the Home page too (it always closes an open card) | Off |
 | Swipe between pages | Native horizontal swipe, firmware 0.2.7+ | On for a screen set up with New screen, off for one set up before |
 | Page buttons | Off: no buttons under the tiles, the tiles take their room, firmware 0.2.69+ | On |
@@ -636,7 +637,7 @@ device in Home Assistant ([SETTINGS.md](SETTINGS.md)).
 | Rotation | 0° or 180°, and also 90° and 270° on a square screen; every board from firmware 0.2.80 | 0° |
 
 The Waveshare 4.3-inch, 5-inch and 7-inch have a backlight that is only on or off and no standby, so they show no
-Brightness, standby or night rows. In Home Assistant the Back to Home entities keep their older names
+Brightness, standby or night rows. In Home Assistant the Back to Home automatically entities keep their older names
 (**Back to page 1**, **Back to page 1 after**, **Back to page 1 on standby**) so automations keep working; they
 go to the Home page.
 

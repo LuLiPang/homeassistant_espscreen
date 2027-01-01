@@ -184,7 +184,7 @@
       "ends": "Fin",
       "night_brightness": "Luminosité de nuit",
       "night_lit": "Écran allumé la nuit",
-      "back_to_page_1": "Retour à l’accueil",
+      "back_to_page_1": "Retour automatique à l’accueil",
       "after": "Après",
       "also_on_standby": "Aussi en veille",
       "swipe_between_pages": "Balayer entre les pages",
@@ -214,7 +214,8 @@
       "do_not_disturb": "Ne pas déranger",
       "call_voice_switching": "Alternance des voix",
       "echo_cancellation": "Annulation d'écho",
-      "loop_pages": "Pages en boucle"
+      "loop_pages": "Pages en boucle",
+      "dock_standing": "Dock toujours visible"
     },
     "doorbell": {
       "sound_on": "Son activé",
@@ -1242,7 +1243,11 @@
         "zip": "Ce n'est pas un zip contenant une seule carte.",
         "slow": "La lecture de la carte a pris trop de temps. Réessayez.",
         "in_use": "Ces écrans utilisent encore cette carte : {screens}.",
-        "unknown": "Tessera n'a pas (ou plus) cette carte."
+        "unknown": "Tessera n'a pas (ou plus) cette carte.",
+        "not_listed": "Cette carte n'est plus dans la liste des cartes de la communauté.",
+        "blocked": "Cette carte a été arrêtée : {why}",
+        "waits": "Le nouveau Tessera ne se compile pas encore pour cette carte. {maker}, qui s'en occupe, a été prévenu. Votre écran continue de fonctionner, et la mise à jour apparaîtra ici quand la carte sera prête.",
+        "together": "Ce Tessera va avec la version {version} de votre carte. Mettez la carte à jour, et les deux arrivent ensemble."
       }
     },
     "status": {
@@ -2360,7 +2365,6 @@
       "updating_hint": "Ces tuiles datent de votre dernière visite. Elles sont en cours de mise à jour.",
       "remove": "Supprimer la page",
       "edit_bar": "Modifier la barre supérieure",
-      "edit_pager": "Régler la barre des pages et le Dock",
       "move_title": "Faites glisser cette page ailleurs dans la rangée, ou utilisez ← et →",
       "move_aria": "Déplacer la page {page}",
       "cell": {
@@ -3759,7 +3763,7 @@
         }
       },
       "camera_controls": {
-        "title": "Commandes",
+        "title": "Vue complète",
         "panel": "Panneau dans la vue complète",
         "panel_hint": "À côté ou sous l’image à l’ouverture de la caméra : les directions, le zoom et le mode confidentialité. Les autres interrupteurs ont leur propre page.",
         "found": "Trouvé sur {device} : tout se règle tout seul. Désactivez ce que vous ne voulez pas, ou choisissez une autre entité.",
@@ -3927,14 +3931,15 @@
         "night_end": "Fin",
         "night_brightness": "Luminosité de nuit",
         "night_lit": "Écran allumé la nuit",
-        "auto_home": "Retour à l’accueil",
+        "auto_home": "Retour automatique à l’accueil",
         "auto_home_seconds": "Après",
         "home_on_standby": "Aussi en veille",
         "swipe_pages": "Balayer entre les pages",
         "page_buttons": "Boutons de page",
         "home_button": "Afficher le bouton accueil",
         "rotation": "Rotation",
-        "loop_pages": "Pages en boucle"
+        "loop_pages": "Pages en boucle",
+        "dock_standing": "Dock toujours visible"
       },
       "actions": {
         "calibrate": {
@@ -4142,7 +4147,8 @@
         "display": "Luminosité et rotation",
         "standby": "Veille",
         "night": "Nuit",
-        "navigation": "Navigation"
+        "pages": "De page en page",
+        "home": "Retour à l’accueil"
       }
     },
     "update": {
@@ -4723,6 +4729,10 @@
             "override": "Nécessaire si tu utilises ton propre YAML (override local)",
             "slow": "Lent : souvent 5 à 20 minutes avant l'installation"
           },
+          "extras": {
+            "hint": "Inclus dès le démarrage rapide. L'installation reste aussi rapide.",
+            "building": "GitHub prépare encore cette version. Tu pourras l'activer dès qu'elle sera prête."
+          },
           "why": {
             "building": "GitHub prépare encore le démarrage rapide de cette version. Cela peut prendre une demi-heure. Cette page le verra dès qu'il est prêt, ou crée-le toi-même maintenant.",
             "missing": "Le démarrage rapide n'est pas disponible pour le moment. Tu peux toujours créer le logiciel toi-même.",
@@ -4764,11 +4774,7 @@
         "warning": "N'ajoutez une carte que si vous faites confiance à son auteur : son logiciel tourne sur un appareil de votre réseau.",
         "made_by": "Par {maker}, version {version}. Tessera n'a pas testé cette carte.",
         "page": "À propos de cette carte",
-        "works": "Fonctionne",
-        "does_not_work": "Ne fonctionne pas",
-        "not_tested": "Pas encore testé",
         "forget": "Oublier cette carte",
-        "update": "Mettre la carte à jour vers la version {version}",
         "helper_title": "Votre écran n'est pas dans la liste ?",
         "helper_text": "L'assistant de carte vous permet de le faire fonctionner avec une IA comme Claude Code. Elle découvre comment votre carte est câblée et la teste avec vous par USB. Utilisez le résultat ici ou envoyez-le à quelqu'un.",
         "helper_button": "Télécharger l'assistant de carte"
@@ -5040,22 +5046,34 @@
       "is_home": "Page d’accueil",
       "set_home": "Définir comme accueil",
       "drag_home": "Page d’accueil. Glisser vers une autre page pour changer l’accueil.",
-      "include_navigation": "Afficher dans les points de pagination et la navigation par balayage",
+      "include_navigation": "Afficher dans la navigation",
       "migration_dropped": "{count} tuiles n’ont pas pu être transférées : {names}. La disposition d’origine est conservée dans screens.v1.backup.json.",
       "dismiss_migration": "Fermer cet avis",
       "start_fresh": "Repartir de zéro pour cet écran",
       "start_fresh_confirm": "Commencer avec une page vide sur cet écran ? La disposition d’origine reste dans la sauvegarde de migration. Les autres écrans restent inchangés.",
       "offline_notice": "En attente de reconnexion de l’écran. L’éditeur utilise ses dernières capacités vérifiées.",
-      "include_navigation_hint": "Si désactivé, les liens directs ouvrent toujours cette page. Retour apparaît en bas, ou remplace Accueil si la barre est masquée.",
-      "dock_picture": "Aperçu de la page",
+      "include_navigation_hint": "Désactivé, le balayage saute cette page et elle n’est ni dans les points de pagination ni dans le Dock. Une tuile ou un lien l’ouvre toujours, et Retour permet d’en sortir.",
       "in_dock": "Dans le Dock",
-      "in_dock_hint": "Le Dock s'ouvre d'un balayage vers le haut depuis le bord inférieur et montre chaque page pour y aller.",
-      "dock_mode_picture": "Aperçu",
-      "dock_mode_icon": "Icône",
-      "dock_mode_hidden": "Masquée",
-      "dock_hint_picture": "Le Dock montre un petit aperçu de cette page.",
-      "dock_hint_icon": "Le Dock montre cette icône pour la page au lieu de son aperçu.",
-      "dock_hint_hidden": "La page reste dans le balayage et les points de pagination ; seul le Dock l'omet.",
+      "in_dock_hint": "Le Dock montre chaque page avec son icône et son nom, à portée de doigt. Un balayage vers le haut depuis le bord inférieur le fait apparaître ; sur un écran plus grand, il peut aussi y rester.",
+      "dock_automatic": "Automatique",
+      "dock_shown": "Afficher cette page dans le Dock",
+      "dock_shown_hint": "Désactivé, seul le Dock omet cette page : le balayage et les points de pagination y mènent toujours. Le Dock lui-même reste sur chaque page.",
+      "dock_name": "Nom",
+      "dock_name_hint": "Le titre de la page. Il figure sous l'icône dans le Dock et dans la barre supérieure de la page.",
+      "dock_change_icon": "Changer l'icône",
+      "dock_go_to": "Aller à {page}",
+      "dock_needs_two": "Le Dock apparaît dès que deux pages s’y trouvent.",
+      "dock_not_reached": "Cette page n’est pas dans la navigation, donc pas dans le Dock non plus.",
+      "foot": {
+        "label": "En bas de l'écran",
+        "buttons": "Boutons de page",
+        "dock": "Dock",
+        "none": "Rien",
+        "hint_buttons": "Flèches et points de pagination.",
+        "hint_dock": "Chaque page avec son icône et son nom. Les tuiles lui font de la place.",
+        "hint_none": "Les tuiles prennent toute la place.",
+        "hint_swipe": "Un balayage vers le haut depuis le bord inférieur fait apparaître le Dock."
+      },
       "wizard_home": "Touche Accueil",
       "home_control": "Afficher un bouton d’accueil sur cette page",
       "order": "Ordre des pages",
@@ -6458,6 +6476,64 @@
       "no_screen": "Aucun écran ne peut le faire maintenant. Il doit être en ligne, avec son dernier firmware.",
       "tells": "Ce qu'il signale à Home Assistant",
       "tells_hint": "Pour lancer votre propre automatisation : ajoutez-y un déclencheur, choisissez Modifier en YAML dans son menu et collez ceci."
+    },
+    "boards": {
+      "shelf": "Cartes",
+      "own": {
+        "title": "Vous achetez un écran ? Commencez par une carte de Tessera",
+        "text": "Tessera s'occupe elle-même de ces cartes.",
+        "action": "Voir les cartes de Tessera"
+      },
+      "title": "Créées par la communauté",
+      "lead": "Quelqu'un a fait fonctionner Tessera dessus et s'occupe de la carte et de ses mises à jour. Tessera ne les a pas testées.",
+      "none": "Pas encore de carte de la communauté. La vôtre peut être la première.",
+      "failed": "La liste des cartes de la communauté est illisible pour le moment. Les cartes que vous utilisez déjà continuent de fonctionner.",
+      "waiting": "En attente de son auteur",
+      "kind": "Carte de la communauté",
+      "version": "Version {version}, {date}",
+      "printed": "Inscription sur la carte : {model}. Vérifiez que la vôtre porte la même, car des cartes qui se ressemblent peuvent être câblées autrement.",
+      "set_up": "Configurer un écran avec cette carte",
+      "waits": "Le dernier Tessera ne se compile pas encore pour cette carte. {maker} a été prévenu.",
+      "what_works": "Ce qui fonctionne",
+      "part": {
+        "works": "Fonctionne chez son auteur",
+        "does_not_work": "Ne fonctionne pas",
+        "not_tested": "Personne ne l'a encore essayé"
+      },
+      "who": "Qui s'en occupe",
+      "keeps": "{maker} publie ses mises à jour",
+      "keeps_hint": "Un problème avec la carte ? Dites-le à son auteur, sur la page de la carte.",
+      "builds": "Fonctionne avec Tessera {version}",
+      "builds_hint": "Vérifié à nouveau avec chaque nouveau Tessera.",
+      "untested": "Tessera n'a pas testé cette carte. Son logiciel tourne sur un appareil de votre réseau : n'utilisez qu'une carte dont l'auteur a votre confiance.",
+      "changes": "Ce qui a changé",
+      "page": "La page de la carte",
+      "report": "Signaler un problème",
+      "group": "De la communauté · {n}",
+      "group_hint": "Créées par d'autres personnes. Tessera ne les a pas testées.",
+      "wrong": "Un problème ? {maker} s'occupe de cette carte et publie ses mises à jour.",
+      "held": "Cet écran reste tel quel pour le moment",
+      "ready": "La version {version} de cette carte est prête",
+      "update_screen": "Mettre à jour cet écran",
+      "pages_stay": "Vos pages restent telles quelles.",
+      "maker": {
+        "title": "Votre écran n'est pas ici ?",
+        "lead": "Faites-le fonctionner avec une IA, puis partagez-le. La carte reste la vôtre : vous publiez ses mises à jour depuis votre propre GitHub, et tous ceux qui l'utilisent les reçoivent.",
+        "guide": "Comment ça marche",
+        "make": {
+          "title": "Faites-la fonctionner",
+          "text": "Avec l'assistant de carte, une IA comme Claude Code découvre comment votre carte est câblée et la teste avec vous par USB."
+        },
+        "use": {
+          "title": "Utilisez-la chez vous",
+          "text": "Ajoutez votre carte avec un lien ou un dossier. Ce qui fonctionne, ce qui ne fonctionne pas et ce que vous n'avez jamais essayé figure dans son fichier."
+        },
+        "share": {
+          "title": "Partagez-la avec tous",
+          "text": "L'assistant explique aussi à l'IA comment mettre votre carte dans cette liste. Ensuite, chaque version que vous publiez apparaît ici toute seule. Dites à l'IA :",
+          "say": "Partage ma carte avec tout le monde."
+        }
+      }
     }
   }
 }
