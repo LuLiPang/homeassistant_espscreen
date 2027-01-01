@@ -15,10 +15,10 @@ import subprocess
 # whose workflow bytes are retained (the former eb12fe7 import commit is unreachable).
 BASE = '2408744171451e6cf2cbe0fdc2e9538f4c84bfba'
 OFFICIAL = '2408744171451e6cf2cbe0fdc2e9538f4c84bfba'
-FORK = 'a5761c726815b67f754b4b4fa7842c96c99b53d6'
+FORK = '196eb0ab3d4e9979a5e5d0f59d81c0a401928f01'
 PREDECESSOR = 'f4f30b3d0f4e85e82401521c24e67c83370490bd'
 FORK_TC_BASE = '628f8a4137c3e0d019b2f8a54604755fbb3a6ffd'
-VERSION = '0.4.140.1'
+VERSION = '0.4.140.2'
 URL = 'https://github.com/LuLiPang/homeassistant_espscreen'
 IMAGE = 'ghcr.io/lulipang/tessera-screen-manager-zh-hant'
 ALLOWED = {'repository.yaml', 'screen_manager/config.yaml', 'screen_manager/Dockerfile',

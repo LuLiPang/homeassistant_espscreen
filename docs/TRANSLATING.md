@@ -114,6 +114,8 @@ tight on every board. A language written in another script brings its letters al
   list (`web/wasm/preview_profiles.py`, `every_script`; `web/wasm/test_letters.mjs` draws each language's).
 - `tools/i18n.py check` accepts the letters of a language's own script in its screen texts. A test keeps the lists in the
   firmware and the app equal, and the languages `SCRIPT_GLYPHS` takes equal to the files that name that script.
+  The add-on removes unsupported characters before sending names to the preview or the screen, so adding a glyph
+  to the fonts without adding it to the add-on's list still makes the character disappear.
 
 A list holds the letters its languages write and no more, since every letter is drawn in five fonts on every screen
 built in that language. To add a language of a script that has a list, add its code to `SCRIPT_GLYPHS` beside `ru` and

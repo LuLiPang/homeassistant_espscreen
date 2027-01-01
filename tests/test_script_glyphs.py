@@ -63,6 +63,15 @@ class FirmwareLetters(unittest.TestCase):
             # None of them is a Latin glyph already in the fonts, which ESPHome refuses as a duplicate.
             self.assertFalse(set(core_list(script)) & set(drawn_text.GLYPHS), f'{script} repeats a Latin glyph')
 
+    def test_traditional_chinese_titles_survive_the_app_filter(self):
+        token = i18n.SCREEN.set(i18n.screen_context({'language_sensor': True, 'language': 'zh-Hant'}))
+        try:
+            for title in ('1樓櫃台', '飛揚調頻', '亞洲廣播'):
+                with self.subTest(title=title):
+                    self.assertEqual(drawn_text.words(title, 80), title)
+        finally:
+            i18n.SCREEN.reset(token)
+
     def test_every_text_font_takes_the_letters_of_its_language_last(self):
         for font in TEXT_FONTS:
             self.assertTrue(core_glyphs(font).endswith('"${ROBOTO_SCRIPT_GLYPHS}"]'), font)

@@ -42,7 +42,7 @@ class StorePolicy(unittest.TestCase):
         policy = importlib.import_module('store_policy')
         self.assertEqual(policy.MANAGER_VERSION, '0.4.140')
         self.assertEqual(policy.MANAGER_COMMIT, '2408744171451e6cf2cbe0fdc2e9538f4c84bfba')
-        self.assertEqual(policy.STORE_VERSION, '0.4.140.1')
+        self.assertEqual(policy.STORE_VERSION, '0.4.140.2')
         # Approved immutable firmware source policy (reviewed 20261225).
         self.assertEqual(policy.FIRMWARE_POLICY, {
             'repository': 'https://github.com/LuLiPang/homeassistant_espscreen',
@@ -177,6 +177,7 @@ class SyntheticStartup(unittest.IsolatedAsyncioTestCase):
             manager.build_files = SimpleNamespace(measure=AsyncMock())
             manager.feedback = SimpleNamespace(start=Mock())
             manager.reports = SimpleNamespace(watch=Mock())
+            manager.own_boards = SimpleNamespace(recompute=AsyncMock())
             manager.loops = lambda: []
             # 0.4.127 Preview controller: the drawn-text ahead cache hooks are assigned in __init__.
             manager.ahead = SimpleNamespace(draw=None, versions=None)
